@@ -118,6 +118,7 @@ for (const file of [...files(docs, [".js"]), ...files(join(root, "scripts"), [".
 
 if (!site.trader?.name || !site.trader?.address) warnings.push("trader in data/site.json needs your name and a postal address (a PO box or virtual office is fine): the law on selling online asks for both on the site. Then run npm run build:pages.");
 if (site.contactEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(site.contactEmail)) fail(join(docs, "data/site.json"), "contactEmail is not an email address");
+if (site.emails?.url && !/^https:\/\//.test(site.emails.url)) fail(join(docs, "data/site.json"), "emails.url must start with https://");
 if (site.planning?.url && !/^https:\/\//.test(site.planning.url)) fail(join(docs, "data/site.json"), "planning.url must start with https://");
 for (const partner of site.partners || []) if (!/^https:\/\//.test(partner.url || "")) fail(join(docs, "data/site.json"), `partner "${partner.label}" needs an https:// address`);
 

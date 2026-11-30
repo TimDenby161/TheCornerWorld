@@ -11,7 +11,7 @@ const NAME = "The Corner World";
 // Who runs the site. The law on selling online (the E-Commerce Regulations 2002) asks for the trader's
 // name, a postal address and an email address on the site: they are `trader` and `contactEmail` in site.json.
 const trader = { name: "", address: "", ...site.trader };
-const UPDATED = "17 November 2026"; // when the privacy notice or the terms last changed: change it with them
+const UPDATED = "30 November 2026"; // when the privacy notice or the terms last changed: change it with them
 const ODBL = `<a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>`;
 // The same policy as the map page
 const CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'";
@@ -54,7 +54,7 @@ ${base ? `<meta property="og:image" content="${esc(base)}assets/share.png">\n<me
 <main>
 ${body}
 <p class="credits">Country facts: mledoze/countries (${ODBL}). Airports: OurAirports.</p>
-${footer === "short" ? `<p class="credits"><a href="${up}places/">All places</a> · <a href="${up}privacy/">Privacy</a> · <a href="${up}terms/">Terms</a></p>` : legal(up)}
+${footer === "short" ? `<p class="credits"><a href="${up}places/">All places</a> · <a href="${up}privacy/">Privacy</a> · <a href="${up}terms/">Terms</a>${emailFoot}</p>` : legal(up)}
 <p class="credits">Also from The Corner: <a href="https://thecornerfc.com/">The Corner FC</a> (football ranks and predictions) · <a href="https://thecornertt.pages.dev/">The Corner TT</a> (table tennis ranking points)</p>
 </main>
 </body>
@@ -62,10 +62,15 @@ ${footer === "short" ? `<p class="credits"><a href="${up}places/">All places</a>
 `;
 }
 
+// The monthly email (`emails` in site.json): a link out to its sign-up page on Kit. Empty if it isn't set.
+const emails = /^https:\/\//.test(site.emails?.url || "") ? site.emails : null;
+const emailFoot = emails ? ` · <a href="${esc(emails.url)}" target="_blank" rel="noopener">Monthly email</a>` : "";
+const emailLine = emails ? `<p class="note"><a href="${esc(emails.url)}" target="_blank" rel="noopener">${esc(emails.label)}</a>: ${esc(emails.text)}</p>` : "";
+
 // The line at the foot of every page: who runs the site, and the privacy notice and terms
 function legal(up) {
   const who = trader.name ? `${NAME} is run by ${esc(trader.name)}, a sole trader${trader.address ? `, at ${esc(trader.address)}` : ""}. ` : "";
-  return `<p class="credits">${who}<a href="${up}privacy/">Privacy</a> · <a href="${up}terms/">Terms</a></p>`;
+  return `<p class="credits">${who}<a href="${up}privacy/">Privacy</a> · <a href="${up}terms/">Terms</a>${emailFoot}</p>`;
 }
 
 // The privacy notice: what the site and the planning service keep about people, why, and for how long.
@@ -96,7 +101,7 @@ writeFileSync(new URL("privacy/index.html", out), page({
 <p class="note"><b>How long:</b> your brief, our emails and your trip page until two years after we deliver the page, so we can answer questions about the trip, unless you ask us to delete them sooner. Payment records for six years, as UK tax law requires.</p>
 
 <h2 class="section">If you join our emails</h2>
-<p class="note">Our mailing list is kept by Kit (kit.com). We hold your email address (and your name, if you give it) and use it only to send you our emails, including the launch offer code if you asked for it. We do this because you agreed to it (Article 6(1)(a)). Every email has a link to unsubscribe, which removes you at once, and we keep your address until you do.</p>
+<p class="note">Our mailing list is kept by Kit (kit.com). We hold your email address (and your name, if you give it) and use it only to send you our emails: one a month on where to go next, and the launch offer code if you asked for it. We do this because you agreed to it (Article 6(1)(a)). Every email has a link to unsubscribe, which removes you at once, and we keep your address until you do.</p>
 
 <h2 class="section">When you visit the site</h2>
 <ul class="tips">
@@ -296,6 +301,7 @@ ${weatherRows ? `<table class="place-table"><caption>Average weather${f.w?.at ? 
 <tbody>
 ${weatherRows}
 </tbody></table>` : ""}
+${emailLine}
 <h2 class="section">Scores out of 10</h2>
 <table class="place-table"><tbody>
 ${scoreRows}

@@ -12,5 +12,10 @@
     "text": "We can turn this into a full trip page: every day hour by hour, every journey timed and every cost added up. Half price at launch: from £39.50 (usually £79).",
     "url": "",
     "page": "plan/"
+  },
+  "emails": {
+    "url": "https://thecornerworld.kit.com/a7c401f468",
+    "label": "Get the monthly email",
+    "text": "where to go next month, picked from the map. One email a month, free, and one click to leave."
   }
 }
