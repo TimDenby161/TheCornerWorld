@@ -10,6 +10,12 @@
 // Where the figures are for: a place written in scripts/weather-points.json; a few big countries and states by their main city (below);
 // anywhere else, the middle of the country.
 //
+// Islands and coasts need a town in weather-points.json. An island's middle is often its mountain, and the
+// height correction then reads it as the summit (Tenerife came out 13 °C too cold, Gran Canaria 10 °C, until
+// 30 November 2026). The build lists any place without a town that its height cools by more than 3 °C. NASA's
+// grid square for a small island or a cold-sea coast is mostly sea, so its summer highs still run 1–4 °C low
+// (the Canaries); where a square just inland is land, the point goes there (Cape Town, by its airport).
+//
 // The rating: Bad if the average high is under 7 °C or over 37 °C, or over 280 mm of rain falls. Great if the
 // high is 17–33 °C with 160 mm of rain or less. Okay in between. (NASA's rain runs high in the wet tropics,
 // hence the generous limits.) Best months written by hand in weather-points.json (`best`, kept from the old
@@ -94,11 +100,12 @@ async function nasa(p) {
   return cache[key];
 }
 
-const out = {}, report = [];
+const out = {}, report = [], cooled = [];
 let done = 0;
 async function one(p) {
   const { cell, m: avg } = await nasa(p);
   const fix = (cell - height.get(p.id)) * 0.0065;
+  if (!p.at && fix < -3) cooled.push(`${p.id}: ${fix.toFixed(1)} °C at ${Math.round(height.get(p.id))} m`);
   const best = written[p.id]?.best;
   const months = avg.map(([h, l, r], i) => {
     const high = h + fix, low = l + fix, rain = r * [31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][i];
@@ -128,3 +135,4 @@ writeFileSync(new URL("../docs/data/weather.json", import.meta.url),
   "{\n" + Object.entries(sorted).map(([id, w]) => `${JSON.stringify(id)}:${JSON.stringify(w)}`).join(",\n") + "\n}\n");
 console.log(`Weather for ${Object.keys(sorted).length} of ${countries.length} destinations`);
 if (process.argv.includes("--report")) console.log(report.join("\n"));
+if (cooled.length) console.log(`Read on high ground with no town named (add one to weather-points.json if visitors stay lower):\n${cooled.join("\n")}`);
