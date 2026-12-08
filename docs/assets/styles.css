@@ -261,3 +261,9 @@ button.tag:hover { color: var(--text-primary); }
 .page ul.tags { list-style: none; padding: 0; }
 .great-for { margin: 16px 0 0; font-size: 12px; color: var(--text-muted); }
 .great-for + .tags { margin-top: 6px; }
+
+/* Scores the owner has checked, on a place's page and on How the scores work (as in home.css) */
+.checked { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; background: color-mix(in srgb, #17946a 14%, transparent); color: #12855c; font-size: 12px; font-weight: 700; white-space: nowrap; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .checked { color: #3cc08e; } }
+:root[data-theme="dark"] .checked { color: #3cc08e; }
+.checked-line { display: flex; align-items: center; gap: 8px; margin: 4px 0 10px; font-size: 13px; color: var(--text-secondary); }

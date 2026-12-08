@@ -155,6 +155,12 @@ function scoreScale() {
   return d3.scaleLinear().domain([2.5, 5, 6.5, 8.5]).range(["--g-s1", "--g-s2", "--g-s3", "--g-s4"].map((v) => css.getPropertyValue(v).trim())).interpolate(d3.interpolateRgb).clamp(true);
 }
 const scoreText = (n) => n.toFixed(1);
+// Whether the owner has checked a place's scores (`checked` in ratings.json, through npm run rate). A state or
+// region with no scores of its own is checked when its country is. As isChecked in scripts/build-pages.mjs.
+function isChecked(id) {
+  const c = byId.get(id), list = ratings.checked || [];
+  return list.includes(id) || Boolean(c?.within && !ratings.scores[id] && list.includes(c.within));
+}
 // A place's months with great weather (data/weather.json), 1 to 12. Every state, island and region has its own
 // (Lofoten and Oslo are good at different times); only one without falls back on its country's.
 const weatherOf = (id) => weather[id] || weather[byId.get(id)?.within];
@@ -784,7 +790,7 @@ function renderResults() {
           return h("li", null, h("button", { type: "button", class: "card", "data-id": id, onclick: () => select(id), ...peekAt(c) },
             h("span", { class: "card-flag", text: c.flag, "aria-hidden": "true" }),
             h("span", { class: "card-main" },
-              h("span", { class: "card-title", text: c.name }),
+              h("span", { class: "card-title" }, c.name, isChecked(id) && h("span", { class: "check-mark", title: "Scores checked by hand", "aria-label": "Scores checked by hand", text: " ✓" })),
               h("span", { class: "card-sub", text: c.within ? [c.group, byId.get(c.within).name].filter(Boolean).join(", ") : c.subregion || c.region }),
               activities[id]?.length > 0 && h("span", { class: "card-text", text: activities[id].slice(0, 3).join(" · ") }),
               meta && h("span", { class: "card-meta", text: meta.charAt(0).toUpperCase() + meta.slice(1) })),
@@ -802,7 +808,7 @@ function renderResults() {
 function credits() {
   const odbl = () => h("a", { href: "https://opendatacommons.org/licenses/odbl/1-0/", target: "_blank", rel: "noopener", text: "ODbL" });
   return h("p", { class: "credits" },
-    "Map shapes: Natural Earth. Country facts: mledoze/countries (", odbl(), "). Weather: NASA POWER. ", h("a", { href: "places/", text: "All places" }), " · ", h("a", { href: "privacy/", text: "Privacy" }), " · ", h("a", { href: "terms/", text: "Terms" }),
+    "Map shapes: Natural Earth. Country facts: mledoze/countries (", odbl(), "). Weather: NASA POWER. ", h("a", { href: "places/", text: "All places" }), " · ", h("a", { href: "scores/", text: "How scores work" }), " · ", h("a", { href: "privacy/", text: "Privacy" }), " · ", h("a", { href: "terms/", text: "Terms" }),
     ...(site.emails?.url ? [" · ", h("a", { href: site.emails.url, target: "_blank", rel: "noopener", text: "Monthly email" })] : []),
     h("br"), "Also from The Corner: ", h("a", { href: "https://thecornerfc.com/", text: "The Corner FC" }), " (football ranks and predictions) · ",
     h("a", { href: "https://thecornertt.pages.dev/", text: "The Corner TT" }), " (table tennis ranking points)");
@@ -902,12 +908,14 @@ function renderDestination() {
     if (score) {
       const colour = scoreScale();
       body.push(h("div", { class: "rating" },
-        h("div", { class: "rating-head" }, h("h2", { class: "section", text: "Our scores" }), scoreBadge(score, colour(score.overall)), h("span", { class: "muted", text: "out of 10" })),
+        h("div", { class: "rating-head" }, h("h2", { class: "section", text: "Our scores" }), scoreBadge(score, colour(score.overall)), h("span", { class: "muted", text: "out of 10" }),
+          isChecked(c.id) && h("span", { class: "checked", title: "These scores have been checked by hand", text: "✓ Checked" })),
         bars(ratings.categories, score.parts, colour),
         score.flight && h("p", { class: "note budget-note",
           text: `Budget is the cost there (${score.there}/10) and the flights (${Math.round(score.flight.score)}/10): ${c.name} is ${score.flight.km.toLocaleString("en-GB")} km from ${score.flight.from}. Change where you fly from on the Discover page.` }),
         h("h2", { class: "section rating-sub", text: "Interests" }),
-        bars(ratings.interests, score.likes, colour)));
+        bars(ratings.interests, score.likes, colour),
+        h("p", { class: "note how-scores" }, h("a", { href: "scores/", text: "How the scores work" }))));
     }
     const top = activities[c.id];
     if (top?.length) body.push(h("h2", { class: "section", text: "Top 3 things to do" }), h("ol", { class: "top3" }, top.slice(0, 3).map((t) => h("li", { text: t }))));

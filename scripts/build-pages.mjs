@@ -240,6 +240,10 @@ function monthRanges(months) { // as in assets/app.js
 }
 
 const places = countries.filter((c) => ratings.scores[c.id]);
+// Whether the owner has checked a place's scores (`checked` in ratings.json, through npm run rate). A state or
+// region with no scores of its own is checked when its country is. As isChecked in assets/app.js.
+const checkedSet = new Set(ratings.checked || []);
+const isChecked = (c) => checkedSet.has(c.id) || Boolean(c.within && !ratings.scores[c.id] && checkedSet.has(c.within));
 const slugOf = new Map();
 for (const c of places) { // a region carries its country's name unless it already has it: "spain-andalusia"
   const parent = c.within && byId.get(c.within);
@@ -303,10 +307,10 @@ ${weatherRows}
 </tbody></table>` : ""}
 ${emailLine}
 <h2 class="section">Scores out of 10</h2>
-<table class="place-table"><tbody>
+${isChecked(c) ? `<p class="checked-line"><span class="checked">✓ Checked</span> These scores have been checked by hand.</p>\n` : ""}<table class="place-table"><tbody>
 ${scoreRows}
 </tbody></table>
-<p class="note">Our own judgement of each category. The overall score is the average of the five categories and the best interest. On the globe, Budget also counts the flights from where you live.</p>
+<p class="note">Our own judgement of each category. The overall score is the average of the five categories and the best interest. On the globe, Budget also counts the flights from where you live. <a href="../../scores/">How the scores work</a>.</p>
 ${facts.length ? `<h2 class="section">Facts</h2>\n<dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>` : ""}
 ${areas.length ? `<h2 class="section">Explore by area</h2>\n<ul class="tags">${areas.map((a) => `<li><a class="tag" href="../${esc(slugOf.get(a.id))}/">${esc(a.name)}</a></li>`).join("")}</ul>` : ""}
 ${c.advice != null ? `<h2 class="section">Before you go</h2>\n<p class="note">Read the <a href="https://www.gov.uk/foreign-travel-advice/${esc(c.advice)}" target="_blank" rel="noopener">UK government's travel advice for ${esc(parent ? parent.name : c.name)}</a>.</p>` : ""}
@@ -339,6 +343,40 @@ ${[...byRegion.keys()].sort().map((region) => `<h2 class="section">${esc(region)
 rmSync(new URL("places/", out), { recursive: true, force: true }); // places that left the data leave the site
 mkdirSync(new URL("places/", out), { recursive: true });
 writeFileSync(new URL("places/index.html", out), placesIndex());
+
+// ---------- How the scores work (docs/scores/) ----------
+// What the scores are, where they come from and what they aren't. Every line has to stay true: the checked
+// count comes from ratings.json, and nothing here may claim more checking than has been done.
+const countriesScored = places.filter((c) => !c.within), countriesChecked = countriesScored.filter(isChecked).length;
+mkdirSync(new URL("scores/", out), { recursive: true });
+writeFileSync(new URL("scores/index.html", out), page({
+  up: "../", path: "scores/", index: true, footer: "short",
+  title: `How the scores work | ${NAME}`,
+  description: "How The Corner World scores every country out of 10: the categories, where the scores come from, and what they aren't.",
+  body: `<h1>How the scores work</h1>
+<p class="lede">Every place on the map is scored out of 10 by The Corner World. The scores are judgements, not an average of reviews or the output of a formula. Here is what goes into them.</p>
+
+<h2 class="section">What's scored</h2>
+<p class="note">Each place gets a score from 1 to 10 for five things: ${ratings.categories.map(esc).join(", ")}. It's also scored for ${ratings.interests.length} interests: ${ratings.interests.map((i) => esc(i.toLowerCase())).join(", ")}. A score of ${GREAT} or more makes a place "Great for" that.</p>
+<p class="note">The overall score is the average of six numbers: the five categories and the place's best interest. A country is judged by what it does best, not marked down for having no coast or no mountains.</p>
+
+<h2 class="section">Where the scores come from</h2>
+<p class="note">Each score is a judgement drawn from research into the place: travel writing and guides, what things cost there, and, for Safety, the Global Peace Index and the UK government's travel advice. Countries whose regions differ, such as Norway's Lofoten and Oslo, are split and scored region by region.</p>
+<p class="note">The first scores were drafts. Each is being checked by hand, one region at a time, and a place shows <span class="checked">✓ Checked</span> once it has been.${countriesChecked ? ` So far ${countriesChecked} of ${countriesScored.length} countries are checked.` : ""}</p>
+
+<h2 class="section">Budget and your flights</h2>
+<p class="note">The Budget score on a place's page is the cost once you're there. On the map, Budget also counts the flights: it's the average of the cost there and a score for the distance from where you fly from, so the same place can score differently for someone in London and someone in Sydney. You can change where you fly from on the map.</p>
+
+<h2 class="section">The weather</h2>
+<p class="note">The weather isn't a score. Each month is rated Great, Okay or Bad from NASA POWER's daily readings for 2015 to 2024, at the town visitors stay in. The When filter also counts a place's seasons, such as the northern lights or snow for skiing, as good months.</p>
+
+<h2 class="section">What the scores aren't</h2>
+<p class="note">They're our opinion, to help you choose where to go. The Safety score isn't a safety assessment: before you travel, read the <a href="https://www.gov.uk/foreign-travel-advice" target="_blank" rel="noopener">UK government's travel advice</a> for the country.</p>
+
+<h2 class="section">Think one is wrong?</h2>
+<p class="note">Tell us, with the contact details on the <a href="../privacy/">privacy page</a>. Scores change when we learn something new.</p>
+<p><a class="primary cta" href="../">Back to the map</a></p>`,
+}));
 for (const c of places) {
   mkdirSync(new URL(`places/${slugOf.get(c.id)}/`, out), { recursive: true });
   writeFileSync(new URL(`places/${slugOf.get(c.id)}/index.html`, out), placePage(c));
@@ -347,7 +385,7 @@ console.log(`${places.length} place pages written`);
 
 // The sitemap needs full addresses, so it waits for `url` in site.json
 if (base) {
-  const urls = ["", "samples/", "plan/", "privacy/", "terms/", "places/", ...places.map((c) => `places/${slugOf.get(c.id)}/`)];
+  const urls = ["", "samples/", "plan/", "privacy/", "terms/", "scores/", "places/", ...places.map((c) => `places/${slugOf.get(c.id)}/`)];
   writeFileSync(new URL("sitemap.xml", out), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `<url><loc>${esc(base + u)}</loc></url>`).join("\n")}

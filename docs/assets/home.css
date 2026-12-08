@@ -403,3 +403,8 @@ table.wx { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 
 .email-card .card-meta { font-size: 13px; }
 .email-hide { position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; border: 0; border-radius: 50%; background: none; color: var(--text-muted); font-size: 18px; line-height: 1; cursor: pointer; }
 .email-hide:hover { background: var(--chip-bg); color: var(--text-primary); }
+
+/* Scores the owner has checked (isChecked in app.js): a badge in the panel, a tick on the card */
+.checked { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; background: color-mix(in srgb, var(--aqua-strong) 14%, transparent); color: var(--aqua-strong); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.check-mark { color: var(--aqua-strong); font-weight: 800; }
+.how-scores { margin-top: 10px; font-size: 12.5px; }
