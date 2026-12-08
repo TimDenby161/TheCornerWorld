@@ -777,8 +777,7 @@ function renderResults() {
   head.replaceChildren(number, active ? `/${all.length}` : shown.length === 1 ? " destination" : " destinations");
   head.title = active ? `${shown.length} of ${all.length} destinations left` : "";
   $("#clear").hidden = !active;
-  box.replaceChildren(shown.length
-      ? h("ul", { class: "cards" }, shown.map((id) => {
+  const items = shown.map((id) => {
           const c = byId.get(id), score = scoreOf(c), when = whenText(id);
           const strong = [...GREAT_LABELS.filter((_, i) => score.parts[i] >= GREAT), ...ratings.interests.filter((_, i) => score.likes[i] >= GREAT)];
           const meta = [strong.length && `Great for ${strong.join(", ").toLowerCase()}`, when && when.charAt(0).toLowerCase() + when.slice(1)].filter(Boolean).join(" · ");
@@ -790,7 +789,12 @@ function renderResults() {
               activities[id]?.length > 0 && h("span", { class: "card-text", text: activities[id].slice(0, 3).join(" · ") }),
               meta && h("span", { class: "card-meta", text: meta.charAt(0).toUpperCase() + meta.slice(1) })),
             scoreBadge(score, colour(chosenScore(score)), chosenScore(score), badgeTitle(chosenScore(score)))));
-        }))
+        });
+  // The monthly email sits among the first results, where a visitor is already deciding where to go
+  const mail = emailCard();
+  if (mail && items.length) items.splice(Math.min(3, items.length), 0, mail);
+  box.replaceChildren(items.length
+      ? h("ul", { class: "cards" }, items)
       : h("p", { class: "empty", text: state.query.trim() ? "No destination by that name." : "No destinations left with those choices. Try removing one." }));
   countTo(number, shown.length);
 }
@@ -810,6 +814,27 @@ function emailNote() {
   const e = site.emails;
   if (!e?.url || !/^https:\/\//.test(e.url)) return null;
   return h("p", { class: "note" }, h("a", { href: e.url, target: "_blank", rel: "noopener", text: e.label }), `: ${e.text}`);
+}
+
+// The monthly email as a card in the list: next month's name, the sign-up page (on another site, so the map
+// still sends nothing anywhere) and an × that hides it for good on this browser
+const EMAIL_KEY = "tcw.email";
+let emailHidden = false;
+try { emailHidden = localStorage.getItem(EMAIL_KEY) === "hidden"; } catch { /* storage blocked */ }
+function emailCard() {
+  const e = site.emails;
+  if (emailHidden || !e?.url || !/^https:\/\//.test(e.url)) return null;
+  const next = MONTHS_LONG[(new Date().getMonth() + 1) % 12];
+  const li = h("li", { class: "email-item" },
+    h("a", { class: "card email-card", href: e.url, target: "_blank", rel: "noopener" },
+      h("span", { class: "card-flag", text: "✉️", "aria-hidden": "true" }),
+      h("span", { class: "card-main" },
+        h("span", { class: "card-title", text: `Where to go in ${next}` }),
+        h("span", { class: "card-text", text: "Picked from the map, once a month. Free, and one click to leave." }),
+        h("span", { class: "card-meta", text: `${e.label || "Get the monthly email"} →` }))),
+    h("button", { type: "button", class: "email-hide", "aria-label": "Hide the monthly email", title: "Hide", text: "×",
+      onclick: () => { emailHidden = true; try { localStorage.setItem(EMAIL_KEY, "hidden"); } catch { /* lasts for this visit */ } li.remove(); } }));
+  return li;
 }
 
 // The UK government's travel advice for a country (`advice` in countries.json, from scripts/advice.mjs).
