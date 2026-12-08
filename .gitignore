@@ -4,3 +4,7 @@ node_modules/
 
 # Client briefs, names and emails: never commit or publish
 business/clients/
+
+# The launch plan and newsletter drafts: private working notes
+business/launch-plan.md
+business/emails/

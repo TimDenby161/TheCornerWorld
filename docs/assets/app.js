@@ -490,7 +490,7 @@ function selectCity(id) {
   state.city = id;
   hideHint();
   globe.flyTo({ lng: city.lng, lat: city.lat, r: 0.08 });
-  history.replaceState(null, "", `#c=${state.selected}&city=${id}`);
+  writeAddress();
   paint();
   render();
   if (phone.matches && snap !== "half") setSnap("half");
@@ -622,7 +622,7 @@ function select(id, opts = {}) {
   state.city = null;
   hideHint();
   if (!opts.arrived) globe.flyTo(frameOf(byId.get(id)));
-  history.replaceState(null, "", `#c=${id}`);
+  writeAddress();
   paint();
   render();
   if (phone.matches && snap !== "half") setSnap("half");
@@ -639,7 +639,7 @@ function goBack() {
 function clearSelection() {
   state.selected = null;
   state.city = null;
-  history.replaceState(null, "", location.pathname);
+  writeAddress();
   globe.light(null);
   if (globe.k > 2.4) globe.home();
   paint();
@@ -662,7 +662,7 @@ function renderDiscover() {
 
   // Every filter button is a toggle that knows how to show whether it is on
   const syncs = [];
-  const refresh = () => { for (const sync of syncs) sync(); renderResults(); paint(); };
+  const refresh = () => { for (const sync of syncs) sync(); renderResults(); paint(); writeAddress(); };
   const toggle = (label, isOn, flip, attrs) => {
     const btn = h("button", { type: "button", text: label, "aria-pressed": String(isOn()), ...attrs, onclick: () => { flip(); refresh(); } });
     syncs.push(() => btn.setAttribute("aria-pressed", String(isOn())));
@@ -731,7 +731,7 @@ function renderDiscover() {
     settings,
     filters,
     h("div", { class: "sort", id: "sort", role: "group", "aria-label": "Order" }, [["score", "Top rated"], ["name", "A to Z"]].map(([key, label]) =>
-      h("button", { type: "button", "data-sort": key, "aria-pressed": String(state.sort === key), text: label, onclick: () => { state.sort = key; renderResults(); } }))),
+      h("button", { type: "button", "data-sort": key, "aria-pressed": String(state.sort === key), text: label, onclick: () => { state.sort = key; renderResults(); writeAddress(); } }))),
     h("label", { class: "sr-only", for: "search", text: "Filter by country" }),
     h("div", { class: "search find" }, icon("search"), find, h("kbd", { text: "/", "aria-hidden": "true" })),
     h("div", { id: "results" }),
@@ -942,14 +942,51 @@ function renderCity() {
 
 // ---------- start ----------
 
-// Opens the country the address asks for, if any (#c=JPN). True if it did.
+// ---------- the address ----------
+
+// The address carries the view, so a link opens the map as it was shared: the filters in words
+// (#when=feb&for=beaches,budget&where=europe) and the place on show (#c=JPN, &city=…). when=now and
+// when=next mean this month and next, for links that stay right all year. Typing in the country box isn't kept.
+const word = (s) => (s || "").trim().toLowerCase();
+function addressFor() {
+  const parts = [];
+  if (state.selected) parts.push(`c=${state.selected}`);
+  if (state.city) parts.push(`city=${state.city}`);
+  if (state.region) parts.push(`where=${word(state.region)}`);
+  if (state.month) parts.push(`when=${word(MONTHS[state.month - 1])}`);
+  const fors = [...[...state.great].sort().map((i) => word(GREAT_LABELS[i])), ...[...state.likes].sort().map((i) => word(ratings.interests[i])), ...(state.hot ? ["hot"] : [])];
+  if (fors.length) parts.push(`for=${fors.join(",")}`);
+  if (state.sort === "name") parts.push("sort=az");
+  return parts.length ? `#${parts.join("&")}` : location.pathname + location.search;
+}
+function writeAddress() { history.replaceState(null, "", addressFor()); }
+
+// Sets the filters from the address; anything it doesn't name is off
+function readFilters(params) {
+  state.region = Object.keys(REGIONS).find((r) => word(r) === word(params.get("where"))) || "";
+  const when = word(params.get("when")), now = new Date().getMonth();
+  state.month = when === "now" ? now + 1 : when === "next" ? (now + 1) % 12 + 1 : MONTHS.findIndex((m) => word(m) === when.slice(0, 3)) + 1;
+  state.great.clear(); state.likes.clear(); state.hot = false;
+  for (const w of word(params.get("for")).split(",")) {
+    const g = GREAT_LABELS.findIndex((x) => word(x) === w), l = ratings.interests.findIndex((x) => word(x) === w);
+    if (g >= 0) state.great.add(g);
+    if (l >= 0) state.likes.add(l);
+    if (w === "hot") state.hot = true;
+  }
+  state.sort = word(params.get("sort")) === "az" ? "name" : "score";
+}
+
+// Opens the view the address asks for: its filters, and the place, if any. True if it opened a place.
 function openFromHash() {
   const params = new URLSearchParams(location.hash.slice(1));
+  readFilters(params);
   if (byId.has(params.get("c"))) {
     select(params.get("c"));
     if (cityById.has(params.get("city"))) selectCity(params.get("city"));
     return true;
   }
+  state.selected = state.city = null;
+  paint();
   render();
   return false;
 }
@@ -1002,9 +1039,12 @@ async function start() {
 
   $("#hint").textContent = matchMedia("(pointer: coarse)").matches ? "Drag to spin · Pinch to zoom · Tap a country" : "Drag to spin · Scroll to zoom · Click a country";
   document.body.classList.add("ready");
+  // A link pasted into the same tab changes only the address, so the view follows it
+  addEventListener("hashchange", () => { if (location.hash !== addressFor()) openFromHash(); });
   if (openFromHash()) return;
-  // Nothing asked for: the globe arrives and turns slowly until it is touched
-  if (await globe.arrive({ lng: 12, lat: 22 })) globe.spin(true);
+  // No place asked for: the globe arrives (over the part of the world chosen, if any) and turns slowly until touched
+  if (state.region) { if (await globe.arrive(REGIONS[state.region])) globe.flyTo(REGIONS[state.region]); }
+  else if (await globe.arrive({ lng: 12, lat: 22 })) globe.spin(true);
 }
 
 start();

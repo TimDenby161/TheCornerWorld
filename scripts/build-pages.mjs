@@ -353,6 +353,9 @@ if (base) {
 ${urls.map((u) => `<url><loc>${esc(base + u)}</loc></url>`).join("\n")}
 </urlset>
 `);
+  // Tells every search engine where the sitemap is. Nothing is closed off: client pages say noindex themselves,
+  // which a crawler only sees if it may fetch them.
+  writeFileSync(new URL("robots.txt", out), `User-agent: *\nAllow: /\n\nSitemap: ${base}sitemap.xml\n`);
 }
 
 console.log("Privacy notice, terms and footers written");
