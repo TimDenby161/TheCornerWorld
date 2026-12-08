@@ -38,13 +38,15 @@ app.Use(async (context, next) =>
     await next(context);
 });
 app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = files });
-app.UseStaticFiles(new StaticFileOptions
+// robots.txt is the server's own answer (MapRobots: staging says keep out), never docs/robots.txt, which is
+// GitHub Pages' copy of the live site's answer
+app.UseWhen(c => !c.Request.Path.Equals("/robots.txt", StringComparison.OrdinalIgnoreCase), branch => branch.UseStaticFiles(new StaticFileOptions
 {
     FileProvider = files,
     ContentTypeProvider = WorldSite.ContentTypes(),
     OnPrepareResponse = c => c.Context.Response.Headers.CacheControl =
         WorldSite.CacheControl(c.Context.Request.Path.Value ?? "/", c.Context.Request.QueryString.Value ?? "", c.Context.Response.ContentType),
-});
+}));
 
 // Routing after the files: otherwise the not-found fallback claims folder addresses (/places/japan/)
 // before their index.html is found
