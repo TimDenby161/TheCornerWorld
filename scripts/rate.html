@@ -24,10 +24,15 @@
   .progress { margin: 0 0 10px; color: var(--muted); font-size: 12.5px; }
   input[type=search] { width: 100%; height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--text); font: inherit; }
   .views { display: flex; gap: 4px; margin-top: 8px; }
+  #views { display: block; }
+  .sort-by { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--muted); font-size: 12px; font-weight: 600; }
+  .sort-by select { flex: 1; height: 30px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; font-size: 13px; }
+  .list-head { padding: 4px 8px 6px; color: var(--muted); font-size: 11.5px; }
+  .tick { width: 18px; color: #22a06b; font-weight: 800; text-align: center; }
   .views button { flex: 1; height: 28px; border: 0; border-radius: 8px; background: var(--chip); font-size: 12px; font-weight: 600; color: var(--muted); }
   .views button[aria-pressed=true] { background: var(--blue); color: #fff; }
   ul { margin: 0; padding: 6px; list-style: none; overflow: auto; flex: 1; }
-  li button { display: grid; grid-template-columns: 26px 1fr auto; align-items: center; gap: 8px; width: 100%; padding: 7px 8px; border: 0; border-radius: 8px; background: none; text-align: left; }
+  li button { display: grid; grid-template-columns: 26px 1fr 18px auto; align-items: center; gap: 8px; width: 100%; padding: 7px 8px; border: 0; border-radius: 8px; background: none; text-align: left; }
   li button:hover { background: var(--chip); }
   li button[aria-current=true] { background: color-mix(in srgb, var(--blue) 16%, transparent); }
   .flag { font-size: 18px; }
@@ -85,7 +90,9 @@
 const HINTS = ["How good, varied and easy to find the food is", "How much there is to see and do", "Good value: 10 is cheap for what you get", "How easy and welcoming it is with children", "How safe it is for visitors (check the UK travel advice)",
   "Sand, water and how good the beaches are", "Old towns, ruins, museums and sites", "Animals and nature to see", "Trails and walks, from easy to multi-day", "How good it is for unwinding and doing very little"];
 const STOPS = [2.5, 5, 6.5, 8.5];
-let countries = [], byId = new Map(), R = null, W = {}, current = null, view = "all";
+let countries = [], byId = new Map(), R = null, W = {}, current = null, version = "";
+// The list: countries or states & islands; all, checked or not; in A to Z order or by one score, highest first
+let kind = "countries", status = "all", sortBy = "name";
 const $ = (s) => document.querySelector(s);
 const css = getComputedStyle(document.documentElement);
 const stops = ["--s1", "--s2", "--s3", "--s4"].map((v) => hex(css.getPropertyValue(v).trim()));
@@ -124,8 +131,9 @@ function save() {
   $("#status").className = "status"; $("#status").textContent = "Saving…";
   saveTimer = setTimeout(async () => {
     try {
-      const res = await fetch("/data", { method: "POST", headers: { "content-type": "application/json", "x-rate": "1" }, body: JSON.stringify(R) });
+      const res = await fetch("/data", { method: "POST", headers: { "content-type": "application/json", "x-rate": "1", "x-version": version }, body: JSON.stringify(R) });
       if (!res.ok) throw new Error(await res.text());
+      version = res.headers.get("x-version") || version;
       $("#status").textContent = `Saved to ratings.json · ${new Date().toLocaleTimeString()}`;
     } catch (err) {
       $("#status").className = "status err"; $("#status").textContent = `Not saved: ${err.message}`;
@@ -133,18 +141,47 @@ function save() {
   }, 250);
 }
 
-const VIEWS = [["all", "Countries"], ["todo", "Not checked"], ["parts", "States & islands"]];
-function renderList() {
-  $("#views").replaceChildren(...VIEWS.map(([k, label]) => el("button", { "aria-pressed": String(view === k), text: label, onclick: () => { view = k; renderList(); } })));
+// Which places the list shows, in its order: used by the list and by the ↑ ↓ keys
+const NAMES = () => [...R.categories, ...R.interests];
+function valueOf(c) {
+  const p = partsOf(c);
+  if (!p) return null;
+  return sortBy === "overall" ? overall(p) : sortBy === "name" ? overall(p) : p[sortBy];
+}
+function shownList(keep) {
   const q = $("#q").value.trim().toLowerCase();
-  const shown = countries.filter((c) => (view === "parts" ? c.within : !c.within) && (view !== "todo" || !checked(c.id)) && (!q || c.name.toLowerCase().includes(q)));
-  const top = countries.filter((c) => !c.within && own(c.id)), done = top.filter((c) => checked(c.id)).length;
-  const parts = countries.filter((c) => c.within && own(c.id)), partsDone = parts.filter((c) => checked(c.id)).length;
-  $("#progress").textContent = `${done} of ${top.length} countries and ${partsDone} of ${parts.length} states & islands with their own scores checked by you · the rest are first drafts`;
-  $("#list").replaceChildren(...shown.map((c) => el("li", null, el("button", { "aria-current": String(c.id === current), onclick: () => pick(c.id) },
-    el("span", { class: "flag", text: c.flag || "·" }),
-    el("span", { class: "name" }, c.name, c.within && el("small", { text: own(c.id) ? `Own scores · in ${byId.get(c.within).name}` : `Uses ${byId.get(c.within).name}'s` })),
-    pill(partsOf(c), checked(c.id) || !own(c.id) ? "" : "draft")))));
+  const list = countries.filter((c) => (kind === "parts" ? c.within && own(c.id) : !c.within)
+    && (status === "all" || (status === "checked") === checked(c.id) || c.id === keep)
+    && (!q || c.name.toLowerCase().includes(q) || (c.within && byId.get(c.within)?.name.toLowerCase().includes(q))));
+  if (sortBy !== "name") list.sort((a, b) => (valueOf(b) ?? -1) - (valueOf(a) ?? -1) || a.name.localeCompare(b.name));
+  return list;
+}
+
+function renderList() {
+  const group = (label, value, options, set) => el("div", { class: "views", role: "group", "aria-label": label },
+    options.map(([k, text]) => el("button", { "aria-pressed": String(value === k), text, onclick: () => { set(k); renderList(); } })));
+  $("#views").replaceChildren(
+    group("Show", kind, [["countries", "Countries"], ["parts", "States & islands"]], (k) => { kind = k; }),
+    group("Checked", status, [["all", "All"], ["checked", "✓ Checked"], ["todo", "Not checked"]], (k) => { status = k; }),
+    el("label", { class: "sort-by" }, "Sort by ",
+      el("select", { onchange: (e) => { sortBy = e.target.value === "name" || e.target.value === "overall" ? e.target.value : Number(e.target.value); renderList(); } },
+        el("option", { value: "name", text: "A to Z", selected: sortBy === "name" }),
+        el("option", { value: "overall", text: "Overall score", selected: sortBy === "overall" }),
+        NAMES().map((name, i) => el("option", { value: String(i), text: name, selected: sortBy === i })))));
+  const top = countries.filter((c) => !c.within && own(c.id)), parts = countries.filter((c) => c.within && own(c.id));
+  $("#progress").textContent = `✓ ${top.filter((c) => checked(c.id)).length} of ${top.length} countries · ✓ ${parts.filter((c) => checked(c.id)).length} of ${parts.length} states & islands`;
+  const shown = shownList();
+  const label = sortBy === "name" || sortBy === "overall" ? "overall" : NAMES()[sortBy];
+  $("#list").replaceChildren(
+    el("li", { class: "list-head", text: `${shown.length} shown · the number is ${label}${sortBy === "name" ? "" : ", highest first"}` }),
+    ...shown.map((c) => {
+      const v = valueOf(c);
+      return el("li", null, el("button", { "aria-current": String(c.id === current), onclick: () => pick(c.id) },
+        el("span", { class: "flag", text: c.flag || "·" }),
+        el("span", { class: "name" }, c.name, c.within && el("small", { text: `in ${byId.get(c.within).name}` })),
+        el("span", { class: checked(c.id) ? "tick" : "tick no", title: checked(c.id) ? "Checked by you" : "Not checked yet", text: checked(c.id) ? "✓" : "" }),
+        v == null ? el("span", { class: "pill none", text: "–" }) : el("span", { class: "pill", style: `--c: ${colour(v)}`, text: Number.isInteger(v) ? String(v) : v.toFixed(1) })));
+    }));
 }
 
 function pick(id) { current = id; renderList(); renderMain(); }
@@ -161,7 +198,7 @@ function renderMain() {
   };
   $("#main").replaceChildren(
     el("div", { class: "head" }, el("span", { class: "flag", text: c.flag || "" }), el("h2", { text: c.name }), parts && pill(parts, "overall")),
-    W[c.id] && el("p", { class: "note warn", text: `⚠ ${W[c.id].title}: on the site, Safety shows as ${W[c.id].safety} while the warning in warnings.json is on. Score Safety here as it is in normal times.` }),
+    W[c.id] ? el("p", { class: "note warn", text: `⚠ ${W[c.id].title}: on the site, Safety shows as ${W[c.id].safety} while the warning in warnings.json is on. Score Safety here as it is in normal times.` }) : "",
     el("p", { class: "note", text: inherits ? `Uses ${parent.name}'s scores. Click any number to give ${c.name} its own.`
       : checked(c.id) ? "Checked by you." : "First draft by Claude: change anything that's wrong, or press “Looks right” to mark it checked." }),
     ...[...R.categories, ...R.interests].map((name, i) => el("div", { class: "cat" },
@@ -177,7 +214,7 @@ function renderMain() {
 }
 
 function next(step = 1) {
-  const shown = countries.filter((c) => (view === "parts" ? c.within : !c.within) && (view !== "todo" || !checked(c.id) || c.id === current) && (!$("#q").value.trim() || c.name.toLowerCase().includes($("#q").value.trim().toLowerCase())));
+  const shown = shownList(current);
   const at = shown.findIndex((c) => c.id === current);
   const to = shown[Math.max(0, Math.min(shown.length - 1, at + step))];
   if (to) pick(to.id);
@@ -191,7 +228,7 @@ document.addEventListener("keydown", (e) => {
 $("#q").addEventListener("input", renderList);
 
 fetch("/data").then((r) => r.json()).then((d) => {
-  countries = d.countries.sort((a, b) => a.name.localeCompare(b.name)); R = d.ratings; W = d.warnings || {};
+  countries = d.countries.sort((a, b) => a.name.localeCompare(b.name)); R = d.ratings; W = d.warnings || {}; version = d.version || "";
   for (const c of countries) byId.set(c.id, c);
   $("#status").textContent = "Ready";
   renderList(); renderMain();
