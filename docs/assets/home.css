@@ -408,3 +408,11 @@ table.wx { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 
 .checked { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; background: color-mix(in srgb, var(--aqua-strong) 14%, transparent); color: var(--aqua-strong); font-size: 12px; font-weight: 700; white-space: nowrap; }
 .check-mark { color: var(--aqua-strong); font-weight: 800; }
 .how-scores { margin-top: 10px; font-size: 12.5px; }
+
+/* A warning on a place (data/warnings.json): a box at the top of its panel, a line on its card */
+.warning { margin: 12px 0 4px; padding: 10px 12px; border-radius: 12px; background: var(--warn-bg, #fdf1d8); color: var(--warn-text, #6b4500); font-size: 13px; line-height: 1.45; }
+.warning p { margin: 0; }
+.warning p + p { margin-top: 4px; }
+.warning-title { font-weight: 750; }
+.warning a { color: inherit; text-decoration: underline; }
+.card-warn { margin-top: 5px; font-size: 12px; font-weight: 700; color: var(--warn-text, #8a5a00); }

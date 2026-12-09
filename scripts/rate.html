@@ -41,6 +41,7 @@
   .head h2 { margin: 0; font-size: 28px; }
   .overall { margin-left: auto; font-size: 22px; padding: 6px 14px; }
   .note { margin: 0 0 26px; color: var(--muted); }
+  .note.warn { margin-bottom: 10px; color: #b7791f; font-weight: 600; }
   .cat { margin-bottom: 20px; }
   .split { margin: 30px 0 14px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 15px; }
   .cat p { display: flex; justify-content: space-between; margin: 0 0 7px; font-weight: 650; }
@@ -84,7 +85,7 @@
 const HINTS = ["How good, varied and easy to find the food is", "How much there is to see and do", "Good value: 10 is cheap for what you get", "How easy and welcoming it is with children", "How safe it is for visitors (check the UK travel advice)",
   "Sand, water and how good the beaches are", "Old towns, ruins, museums and sites", "Animals and nature to see", "Trails and walks, from easy to multi-day", "How good it is for unwinding and doing very little"];
 const STOPS = [2.5, 5, 6.5, 8.5];
-let countries = [], byId = new Map(), R = null, current = null, view = "all";
+let countries = [], byId = new Map(), R = null, W = {}, current = null, view = "all";
 const $ = (s) => document.querySelector(s);
 const css = getComputedStyle(document.documentElement);
 const stops = ["--s1", "--s2", "--s3", "--s4"].map((v) => hex(css.getPropertyValue(v).trim()));
@@ -138,11 +139,12 @@ function renderList() {
   const q = $("#q").value.trim().toLowerCase();
   const shown = countries.filter((c) => (view === "parts" ? c.within : !c.within) && (view !== "todo" || !checked(c.id)) && (!q || c.name.toLowerCase().includes(q)));
   const top = countries.filter((c) => !c.within && own(c.id)), done = top.filter((c) => checked(c.id)).length;
-  $("#progress").textContent = `${done} of ${top.length} countries checked by you · the rest are first drafts`;
+  const parts = countries.filter((c) => c.within && own(c.id)), partsDone = parts.filter((c) => checked(c.id)).length;
+  $("#progress").textContent = `${done} of ${top.length} countries and ${partsDone} of ${parts.length} states & islands with their own scores checked by you · the rest are first drafts`;
   $("#list").replaceChildren(...shown.map((c) => el("li", null, el("button", { "aria-current": String(c.id === current), onclick: () => pick(c.id) },
     el("span", { class: "flag", text: c.flag || "·" }),
     el("span", { class: "name" }, c.name, c.within && el("small", { text: own(c.id) ? `Own scores · in ${byId.get(c.within).name}` : `Uses ${byId.get(c.within).name}'s` })),
-    pill(partsOf(c), checked(c.id) || c.within ? "" : "draft")))));
+    pill(partsOf(c), checked(c.id) || !own(c.id) ? "" : "draft")))));
 }
 
 function pick(id) { current = id; renderList(); renderMain(); }
@@ -159,6 +161,7 @@ function renderMain() {
   };
   $("#main").replaceChildren(
     el("div", { class: "head" }, el("span", { class: "flag", text: c.flag || "" }), el("h2", { text: c.name }), parts && pill(parts, "overall")),
+    W[c.id] && el("p", { class: "note warn", text: `⚠ ${W[c.id].title}: on the site, Safety shows as ${W[c.id].safety} while the warning in warnings.json is on. Score Safety here as it is in normal times.` }),
     el("p", { class: "note", text: inherits ? `Uses ${parent.name}'s scores. Click any number to give ${c.name} its own.`
       : checked(c.id) ? "Checked by you." : "First draft by Claude: change anything that's wrong, or press “Looks right” to mark it checked." }),
     ...[...R.categories, ...R.interests].map((name, i) => el("div", { class: "cat" },
@@ -167,8 +170,9 @@ function renderMain() {
       el("div", { class: "nums", style: `--c: ${parts ? colour(parts[i]) : "var(--blue)"}` }, Array.from({ length: 10 }, (_, k) =>
         el("button", { "aria-pressed": String(!inherits && parts?.[i] === k + 1), style: `--c: ${colour(k + 1)}`, text: String(k + 1), onclick: () => set(i, k + 1) }))))),
     el("div", { class: "actions" },
-      !c.within && parts && !checked(c.id) && el("button", { class: "primary", text: "Looks right", onclick: () => { R.checked.push(c.id); save(); next(); } }),
-      !c.within && checked(c.id) && el("button", { text: "Mark as draft again", onclick: () => { R.checked = R.checked.filter((x) => x !== c.id); save(); renderList(); renderMain(); } }),
+      // A state, island or region with scores of its own is checked on its own, like a country
+      own(c.id) && !checked(c.id) && el("button", { class: "primary", text: "Looks right", onclick: () => { R.checked.push(c.id); save(); next(); } }),
+      own(c.id) && checked(c.id) && el("button", { text: "Mark as draft again", onclick: () => { R.checked = R.checked.filter((x) => x !== c.id); save(); renderList(); renderMain(); } }),
       c.within && own(c.id) && el("button", { text: `Use ${parent.name}'s scores instead`, onclick: () => { delete R.scores[c.id]; R.checked = R.checked.filter((x) => x !== c.id); save(); renderList(); renderMain(); } })));
 }
 
@@ -187,7 +191,7 @@ document.addEventListener("keydown", (e) => {
 $("#q").addEventListener("input", renderList);
 
 fetch("/data").then((r) => r.json()).then((d) => {
-  countries = d.countries.sort((a, b) => a.name.localeCompare(b.name)); R = d.ratings;
+  countries = d.countries.sort((a, b) => a.name.localeCompare(b.name)); R = d.ratings; W = d.warnings || {};
   for (const c of countries) byId.set(c.id, c);
   $("#status").textContent = "Ready";
   renderList(); renderMain();

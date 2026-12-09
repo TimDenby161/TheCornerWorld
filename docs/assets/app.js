@@ -28,7 +28,7 @@ const panel = $("#panel"), stage = $("#globe"), sheet = $("#sheet"), tip = $("#t
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const phone = matchMedia("(max-width: 820px)");
 
-let countries = [], byId = new Map(), ratings = { categories: [], scores: {} }, activities = {}, weather = {}, site = { partners: [] };
+let countries = [], byId = new Map(), ratings = { categories: [], scores: {} }, activities = {}, weather = {}, site = { partners: [] }, warnings = {};
 // Cities by country id: [{ id, name, lat, lng, todo, country }], in order of importance, and every city by id
 let cities = {};
 const cityById = new Map();
@@ -135,12 +135,30 @@ function scoreOf(c) {
     const n = ratings.categories.length, parts = all.slice(0, n);
     const there = parts[BUDGET], flight = getThere(c);
     if (flight && there != null) parts[BUDGET] = clamp(Math.round((there + flight.score) / 2), 1, 10);
+    // A warning (data/warnings.json, e.g. a war) holds Safety down while it lasts; ratings.json keeps the
+    // normal-times score, which comes back when the warning is removed
+    const warning = warningOf(c), safety = ratings.categories.indexOf("Safety");
+    let normalSafety = null;
+    if (warning?.safety != null && safety >= 0 && parts[safety] > warning.safety) { normalSafety = parts[safety]; parts[safety] = warning.safety; }
     const likes = all.slice(n), six = [...parts, ...(likes.length ? [Math.max(...likes)] : [])];
-    score = { parts, likes, there, flight, overall: Math.round(six.reduce((a, b) => a + b, 0) / six.length * 10) / 10 };
+    score = { parts, likes, there, flight, warning, normalSafety, overall: Math.round(six.reduce((a, b) => a + b, 0) / six.length * 10) / 10 };
   }
   scoreCache.set(c.id, score);
   return score;
 }
+// A place's warning, if any: its own, or its country's when it has no scores of its own. As in build-pages.mjs.
+const warningOf = (c) => (c && (warnings[c.id] || (c.within && !ratings.scores[c.id] && warnings[c.within]))) || null;
+// The warning at the top of a place's panel: what it is, what it does to Safety, and the UK's advice
+function warningBox(c) {
+  const w = warningOf(c), score = scoreOf(c);
+  if (!w) return null;
+  const advice = c.advice ?? byId.get(c.within)?.advice;
+  return h("div", { class: "warning", role: "note" },
+    h("p", { class: "warning-title", text: `⚠ ${w.title}` }),
+    h("p", null, w.text, score?.normalSafety != null ? ` Safety is scored ${score.parts[ratings.categories.indexOf("Safety")]} while it lasts (${score.normalSafety} normally).` : ""),
+    advice != null && h("p", null, h("a", { href: `https://www.gov.uk/foreign-travel-advice/${advice}`, target: "_blank", rel: "noopener", text: "Read the UK government's travel advice" }), " before you book."));
+}
+
 // A score out of 10 for each name, as bars in the colour of the score
 function bars(names, scores, colour) {
   return h("ul", { class: "rating-bars" }, names.map((name, i) => h("li", null,
@@ -787,12 +805,14 @@ function renderResults() {
           const c = byId.get(id), score = scoreOf(c), when = whenText(id);
           const strong = [...GREAT_LABELS.filter((_, i) => score.parts[i] >= GREAT), ...ratings.interests.filter((_, i) => score.likes[i] >= GREAT)];
           const meta = [strong.length && `Great for ${strong.join(", ").toLowerCase()}`, when && when.charAt(0).toLowerCase() + when.slice(1)].filter(Boolean).join(" · ");
+          const warn = warningOf(c);
           return h("li", null, h("button", { type: "button", class: "card", "data-id": id, onclick: () => select(id), ...peekAt(c) },
             h("span", { class: "card-flag", text: c.flag, "aria-hidden": "true" }),
             h("span", { class: "card-main" },
               h("span", { class: "card-title" }, c.name, isChecked(id) && h("span", { class: "check-mark", title: "Scores checked by hand", "aria-label": "Scores checked by hand", text: " ✓" })),
               h("span", { class: "card-sub", text: c.within ? [c.group, byId.get(c.within).name].filter(Boolean).join(", ") : c.subregion || c.region }),
               activities[id]?.length > 0 && h("span", { class: "card-text", text: activities[id].slice(0, 3).join(" · ") }),
+              warn && h("span", { class: "card-warn", text: `⚠ ${warn.title}` }),
               meta && h("span", { class: "card-meta", text: meta.charAt(0).toUpperCase() + meta.slice(1) })),
             scoreBadge(score, colour(chosenScore(score)), chosenScore(score), badgeTitle(chosenScore(score)))));
         });
@@ -894,6 +914,7 @@ function renderDestination() {
       h("div", null,
         h("h1", null, c.name),
         h("p", { class: "muted", text: [whole ? [c.group, whole.name].filter(Boolean).join(", ") : c.subregion || c.region, c.capital ? `Capital ${c.capital}` : c.town && `Main town ${c.town}`].filter(Boolean).join(" · ") }))),
+    warningBox(c),
   ];
 
   // Three tabs: what there is to do, the weather month by month, and what to know before going
@@ -1040,8 +1061,9 @@ async function start() {
   const load = (name) => fetch(`data/${name}.json`).then((r) => { if (!r.ok) throw new Error(`${name}: ${r.status}`); return r.json(); });
   let world;
   try {
-    [world, countries, site, activities, cities, weather, ratings] = await Promise.all([load("world"), load("countries"), load("site"),
-      load("activities").catch(() => ({})), load("cities").catch(() => ({})), load("weather").catch(() => ({})), load("ratings").catch(() => ratings)]);
+    [world, countries, site, activities, cities, weather, ratings, warnings] = await Promise.all([load("world"), load("countries"), load("site"),
+      load("activities").catch(() => ({})), load("cities").catch(() => ({})), load("weather").catch(() => ({})), load("ratings").catch(() => ratings),
+      load("warnings").catch(() => ({}))]);
   } catch (err) {
     console.error(err);
     panel.replaceChildren(h("p", { class: "empty", text: "The map data didn't load. Check your connection and reload the page." }));

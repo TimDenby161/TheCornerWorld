@@ -217,6 +217,10 @@ for (const page of ["plan/index.html", "samples/index.html"]) {
 // the visitor's home, which a fixed page can't know), and says so. The trader's address stays on the privacy and
 // terms pages, not repeated on hundreds of these.
 const countries = read("countries"), ratings = read("ratings"), activities = read("activities"), weather = read("weather");
+// Warnings (a war, say): Safety is held down while one is on; ratings.json keeps the normal-times score. As in app.js.
+let warnings = {};
+try { warnings = read("warnings"); } catch { /* none */ }
+const SAFETY = ratings.categories.indexOf("Safety");
 const byId = new Map(countries.map((c) => [c.id, c]));
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -243,6 +247,7 @@ const places = countries.filter((c) => ratings.scores[c.id]);
 // Whether the owner has checked a place's scores (`checked` in ratings.json, through npm run rate). A state or
 // region with no scores of its own is checked when its country is. As isChecked in assets/app.js.
 const checkedSet = new Set(ratings.checked || []);
+const warningOf = (c) => warnings[c.id] || (c.within && !ratings.scores[c.id] && warnings[c.within]) || null;
 const isChecked = (c) => checkedSet.has(c.id) || Boolean(c.within && !ratings.scores[c.id] && checkedSet.has(c.within));
 const slugOf = new Map();
 for (const c of places) { // a region carries its country's name unless it already has it: "spain-andalusia"
@@ -255,6 +260,9 @@ for (const c of places) { // a region carries its country's name unless it alrea
 function placeFacts(c) {
   const all = ratings.scores[c.id], n = ratings.categories.length;
   const parts = all.slice(0, n), likes = all.slice(n);
+  const warning = warningOf(c);
+  let normalSafety = null;
+  if (warning?.safety != null && SAFETY >= 0 && parts[SAFETY] > warning.safety) { normalSafety = parts[SAFETY]; parts[SAFETY] = warning.safety; }
   const six = [...parts, ...(likes.length ? [Math.max(...likes)] : [])];
   const overall = Math.round(six.reduce((a, b) => a + b, 0) / six.length * 10) / 10;
   const w = weather[c.id] || weather[c.within];
@@ -264,7 +272,7 @@ function placeFacts(c) {
   if (ski >= 0 && likes[ski] >= GREAT) seasons.Skiing = c.lat < 0 ? SKI_SOUTH : SKI_NORTH;
   const when = [great.length && `Great weather ${monthRanges(great)}`,
     ...Object.entries(seasons).map(([what, months]) => `${what} ${monthRanges(months)}`)].filter(Boolean);
-  return { parts, likes, overall, w, great, when, todo: activities[c.id] || [] };
+  return { parts, likes, overall, w, great, when, warning, normalSafety, todo: activities[c.id] || [] };
 }
 
 function placePage(c) {
@@ -272,7 +280,9 @@ function placePage(c) {
   const full = parent ? `${c.name}, ${parent.name}` : c.name;
   const scoreRows = [...ratings.categories.map((name, i) => [name, f.parts[i]]), ...ratings.interests.map((name, i) => [name, f.likes[i]])]
     .filter(([, v]) => v != null)
-    .map(([name, v]) => `<tr><th scope="row">${esc(name)}</th><td>${v}</td><td>${v >= GREAT ? "Great" : ""}</td></tr>`).join("\n");
+    .map(([name, v]) => `<tr><th scope="row">${esc(name)}</th><td>${v}</td><td>${name === "Safety" && f.normalSafety != null ? `${f.normalSafety} normally` : v >= GREAT ? "Great" : ""}</td></tr>`).join("\n");
+  const advice = c.advice ?? parent?.advice;
+  const warningBox = f.warning ? `<div class="warning" role="note"><p class="warning-title">⚠ ${esc(f.warning.title)}</p><p>${esc(f.warning.text)}${f.normalSafety != null ? ` Safety is scored ${f.parts[SAFETY]} while it lasts (${f.normalSafety} normally).` : ""}</p>${advice != null ? `<p><a href="https://www.gov.uk/foreign-travel-advice/${esc(advice)}" target="_blank" rel="noopener">Read the UK government's travel advice</a> before you book.</p>` : ""}</div>` : "";
   const weatherRows = (f.w?.m || []).map((m, i) =>
     `<tr${m[3] === "G" ? ' class="on"' : ""}><th scope="row">${MONTH_NAMES[i]}</th><td>${m[0]}°</td><td>${m[1]}°</td><td>${m[2]} mm</td><td>${RATING[m[3]] || ""}</td></tr>`).join("\n");
   const areas = places.filter((p) => p.within === c.id);
@@ -291,6 +301,7 @@ function placePage(c) {
   const body = `
 <p class="back-link"><a href="../">All places</a>${parent ? ` · <a href="../${esc(slugOf.get(parent.id))}/">${esc(parent.name)}</a>` : ""}</p>
 <div class="dest-head"><p class="flag big" aria-hidden="true">${esc(c.flag || "")}</p><div><h1>${esc(c.name)}</h1><p class="lede">${parent ? `${esc(parent.name)} · ` : ""}${esc(c.subregion || c.region || "")}</p></div></div>
+${warningBox}
 <div class="stats">
   <p class="stat"><span class="stat-v">${f.overall.toFixed(1)}</span><span class="stat-l">out of 10, before flights</span></p>
   <p class="stat"><span class="stat-v">${esc(f.great.length ? monthRanges(f.great) : "None")}</span><span class="stat-l">great weather</span></p>
@@ -363,6 +374,12 @@ writeFileSync(new URL("scores/index.html", out), page({
 <h2 class="section">Where the scores come from</h2>
 <p class="note">Each score is a judgement drawn from research into the place: travel writing and guides, what things cost there, and, for Safety, the Global Peace Index and the UK government's travel advice. Countries whose regions differ, such as Norway's Lofoten and Oslo, are split and scored region by region.</p>
 <p class="note">The first scores were drafts. Each is being checked by hand, one region at a time, and a place shows <span class="checked">✓ Checked</span> once it has been.${countriesChecked ? ` So far ${countriesChecked} of ${countriesScored.length} countries are checked.` : ""}</p>
+
+<h2 class="section">When something changes for a while</h2>
+<p class="note">A war or an emergency can make a place less safe for a time. Then the place carries a warning, and its Safety score is held down while the warning lasts; the normal score comes back when it ends. ${(() => {
+  const on = places.filter((c) => warnings[c.id]);
+  return on.length ? `Warnings now: ${[...new Set(on.map((c) => warnings[c.id].title))].map((t) => `<b>${esc(t)}</b> (${on.filter((c) => warnings[c.id].title === t).map((c) => esc(c.name)).join(", ")})`).join("; ")}.` : "No place has a warning now.";
+})()}</p>
 
 <h2 class="section">Budget and your flights</h2>
 <p class="note">The Budget score on a place's page is the cost once you're there. On the map, Budget also counts the flights: it's the average of the cost there and a score for the distance from where you fly from, so the same place can score differently for someone in London and someone in Sydney. You can change where you fly from on the map.</p>

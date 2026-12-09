@@ -15,6 +15,8 @@ import { exec } from "node:child_process";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const file = join(root, "docs/data/ratings.json");
+// Warnings (docs/data/warnings.json): shown beside a place, so its normal-times Safety is scored knowing one is on
+const warningsNow = () => { try { return JSON.parse(readFileSync(join(root, "docs/data/warnings.json"), "utf8")); } catch { return {}; } };
 const countries = JSON.parse(readFileSync(join(root, "docs/data/countries.json"), "utf8"))
   .map(({ id, name, flag, region, within }) => ({ id, name, flag, region, within }));
 const ids = new Set(countries.map((c) => c.id));
@@ -39,7 +41,7 @@ function valid(r) {
 const server = createServer((req, res) => {
   const send = (code, type, body) => { res.writeHead(code, { "content-type": type, "cache-control": "no-store" }); res.end(body); };
   if (req.method === "GET" && req.url === "/") return send(200, "text/html; charset=utf-8", readFileSync(join(root, "scripts/rate.html")));
-  if (req.method === "GET" && req.url === "/data") return send(200, "application/json", JSON.stringify({ countries, ratings: JSON.parse(readFileSync(file, "utf8")) }));
+  if (req.method === "GET" && req.url === "/data") return send(200, "application/json", JSON.stringify({ countries, ratings: JSON.parse(readFileSync(file, "utf8")), warnings: warningsNow() }));
   if (req.method === "POST" && req.url === "/data") {
     // Only this page may write: a page on another site can't send this header without the browser asking first
     if (req.headers["x-rate"] !== "1") return send(403, "text/plain", "no");
