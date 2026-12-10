@@ -255,3 +255,185 @@ How it works → thecornerworld.com/plan/
 ## Full schedule 24–29 Nov 2026 (3 a day, UK time)
 Scheduled in X on 23 Nov. The text is in `schedule.json`, entries dated 2026-11-24 to 2026-11-29. New images are `posts/post-16.png` … `post-27.png`: 16 is the overall top 10, 26 is the top 10 for things to do, and 17–25 and 27 are country spotlights (Peru, Morocco, Sri Lanka, Portugal, Thailand, Mexico, Slovenia, Indonesia, Jordan, Taiwan). Render at `--force-device-scale-factor=2` so they come out at 2400×1350 like the rest.
 Fri 27 (Black Friday) 08:30 promotes the half-price launch offer (from £39.50), and so does Sun 29 at 19:00.
+
+## Week of 14–20 Dec 2026 (3 a day, UK time)
+Graphics: `posts/post-28.png` … `post-34.png`, built from the recalibrated scores (`source/make-data.cjs` refreshes the data, then render `source/post.html?p=N` as before). Each post links to a filtered view of the map. XPOST is the promo code given by the X posts Kit form (https://thecornerworld.kit.com/1e8b09dec5).
+
+### Mon 14 Dec 08:30 — post-28.png
+Sick of the grey? 10 places that are properly hot in January ☀️
+
+Thailand and South Africa both hit 33°. Sri Lanka and Panama 30°.
+
+Where are you escaping to?
+
+All of them on the map → thecornerworld.com/#when=jan&for=hot
+
+### Mon 14 Dec 12:30 — text only
+I've rated every country on Earth out of 10 for food, things to do, budget, families and safety.
+
+Pick a month and what you love, and the globe lights up where to go.
+
+Try it → thecornerworld.com/#when=next
+
+### Mon 14 Dec 19:00 — text only
+Hot take: Japan is the best all-round country to visit.
+
+10 for food. 10 for safety. 10 for culture. Clean, easy and nothing like home.
+
+Change my mind 👇
+
+thecornerworld.com/#c=JPN
+
+### Tue 15 Dec 08:30 — post-29.png
+Ski trip this winter? The 10 best countries for it ⛷️
+
+Austria and Switzerland top it with a 10. Japan's powder gets a 9.
+
+Alps or Japan?
+
+thecornerworld.com/#for=skiing
+
+### Tue 15 Dec 12:30 — text only
+Cheapest countries to travel right now, by my scores 💷
+
+Nepal, Cambodia and Laos all score 10 for budget. Indonesia and Uzbekistan get 9.
+
+Cheapest trip you've ever done?
+
+thecornerworld.com/#for=budget
+
+### Tue 15 Dec 19:00 — text only
+Booking 2027 already?
+
+Get my "where to go next month" picks by email: one a month, free, and you get a code for half price trip planning.
+
+→ thecornerworld.com/#when=next
+
+### Wed 16 Dec 08:30 — post-34.png
+Country spotlight: Laos 🇱🇦
+
+10 for budget. Slow boats down the Mekong, the monks' morning alms in Luang Prabang, waterfalls you can swim in.
+
+Underrated or overlooked?
+
+thecornerworld.com/#c=LAO
+
+### Wed 16 Dec 12:30 — text only
+Where's good for beaches in February? 🏖️
+
+Map filtered to great beach weather that month → thecornerworld.com/#when=feb&for=beaches
+
+Your favourite beach anywhere?
+
+### Wed 16 Dec 19:00 — text only
+I plan trips as a page on your phone ✈️
+
+Every day hour by hour, every bus and train timed, three hotel prices and one total for your group in £.
+
+Half price for my first five clients. How it works → thecornerworld.com/plan/
+
+### Thu 17 Dec 08:30 — post-31.png
+10 countries that feel like another world 🌏
+
+Japan, Mexico, Bhutan, Cuba and Iran all score a perfect 10 for culture.
+
+Which country felt most different from home?
+
+thecornerworld.com/#for=culture
+
+### Thu 17 Dec 12:30 — text only
+Travelling with kids in 2027? 👨‍👩‍👧
+
+These countries score 8+ for both families and safety → thecornerworld.com/#for=families,safety
+
+Best family trip you've done?
+
+### Thu 17 Dec 19:00 — text only
+Wildlife bucket list 🦁
+
+Botswana, Kenya, Tanzania, the Galápagos, Borneo. Every country rated for seeing animals in the wild.
+
+thecornerworld.com/#for=wildlife
+
+What's the best thing you've seen in the wild?
+
+### Fri 18 Dec 08:30 — post-30.png
+Seeing in 2027 somewhere big? 🍾
+
+The 10 best countries for a big night out. Thailand, Spain, Germany and Brazil get a 10.
+
+Best night out you've had abroad?
+
+thecornerworld.com/#for=nightlife
+
+### Fri 18 Dec 12:30 — text only
+Europe for food 🍝
+
+Italy, Greece and Spain lead it. Filter the map and see every European country rated for eating → thecornerworld.com/#for=food&where=europe
+
+Best meal you've had in Europe?
+
+### Fri 18 Dec 19:00 — text only
+Christmas idea: a trip, planned 🎁
+
+Tell me where they want to go. I send back a page with every day planned hour by hour and every cost added up.
+
+Half price for my first five → thecornerworld.com/plan/
+
+### Sat 19 Dec 09:30 — post-32.png
+10 countries for doing absolutely nothing 🧘
+
+Greece gets a 10 for relaxing. Thailand, Spain, Italy and Indonesia all get 9.
+
+Where do you go to switch off?
+
+thecornerworld.com/#for=relax
+
+### Sat 19 Dec 13:00 — text only
+Hiking in the Americas 🥾
+
+Patagonia, Peru, Canada, Utah, California. Every place rated for walking → thecornerworld.com/#for=hiking&where=americas
+
+Best hike you've ever done?
+
+### Sat 19 Dec 19:00 — text only
+How I score a country:
+
+Food, things to do, budget, families and safety, plus the best of beaches, history, wildlife, hiking, relaxing, skiing, culture and nightlife.
+
+All averaged into one number out of 10. How it works → thecornerworld.com/scores/
+
+### Sun 20 Dec 09:30 — post-33.png
+Country spotlight: Fiji 🇫🇯
+
+10 for beaches. Island-hop the Yasawas, dive the soft corals of Taveuni, stay in a village on Viti Levu. 10 for culture too.
+
+Would you go?
+
+thecornerworld.com/#c=FJI
+
+### Sun 20 Dec 13:00 — text only
+Asia on a budget 🎒
+
+Every Asian country rated 8+ for budget → thecornerworld.com/#for=budget&where=asia
+
+What's the best value place you've been?
+
+### Sun 20 Dec 19:00 — text only
+Planning next year's big trip? Get my monthly picks by email, free.
+
+Sign up here and you'll get a code for half price trip planning 👇
+https://thecornerworld.kit.com/1e8b09dec5
+
+## X ad: January sun (from 10 Dec 2026)
+Image: `posts/ad-january.png` (1200×628 at 2x, from `source/ad.html`). Website card link: https://thecornerworld.com/#when=jan&for=hot
+
+Post text:
+Escaping the grey this January? ☀️
+
+I've rated every country on Earth out of 10 for food, things to do, budget and safety. Pick a month and the globe lights up where's hot.
+
+Free, no sign-up.
+
+Card headline: Where's hot in January? Every country rated
+Setup: Website traffic, £5/day for 5 days, UK, 25–54, English, travel interests and keywords, X Audience Platform off.

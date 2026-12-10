@@ -85,13 +85,19 @@ const posts = {
   "21": { spot: "THA" }, "22": { spot: "MEX" }, "23": { spot: "SVN" }, "24": { spot: "IDN" },
   "25": { spot: "JOR" }, "27": { spot: "TWN" },
   "26": { eye: "Best for things to do", h: "10 countries you'll<br>never get bored in", f: s => s[1], lng: 50, lat: 25, R: 400, cx: 1080, cy: 380, hi: true },
+  "28": { eye: "Winter sun", h: "10 places hot<br>in January", temps: [["THA",33],["ZAF",33],["LKA",30],["PAN",30],["LAO",28],["ARG",28],["KEN",28],["TZA",27],["CUB",27],["DOM",27]], lng: 70, lat: 5, R: 400, cx: 1080, cy: 380 },
+  "29": { eye: "Best for skiing", h: "10 countries for<br>a ski trip", f: s => s[10], lng: 45, lat: 40, R: 400, cx: 1080, cy: 380, hi: true },
+  "30": { eye: "Best for nightlife", h: "10 countries for<br>a big night out", f: s => s[12], lng: 40, lat: 30, R: 400, cx: 1080, cy: 380, hi: true },
+  "31": { eye: "Best for culture", h: "10 countries that<br>feel like another world", f: s => s[11], lng: 80, lat: 25, R: 400, cx: 1080, cy: 380, hi: true },
+  "32": { eye: "Best for relaxing", h: "10 countries to<br>do absolutely nothing", f: s => s[9], lng: 45, lat: 35, R: 400, cx: 1080, cy: 380, hi: true },
+  "33": { spot: "FJI" }, "34": { spot: "LAO" },
   "5": { eye: "Trip planning", h: "Every hour planned.<br>Every £ counted.", sub: "I plan trips as a page on your phone: each day hour by hour, every bus timed, hotels at three prices and <b>one total for your group</b>.<br><br>Try a free sample trip.", phone: "shot.png" },
 };
 const p = posts[P];
 const byId = id => Object.entries(S).find(([, c]) => c.id === id && !c.alias);
 if (p.spot) {
   const [, c] = byId(p.spot), s = c.s, o = overall(s);
-  const names = ["Food", "Things to do", "Budget", "Family", "Safety"], ints = ["Beaches", "History", "Wildlife", "Hiking", "Relaxing"];
+  const names = ["Food", "Things to do", "Budget", "Family", "Safety"], ints = ["Beaches", "History", "Wildlife", "Hiking", "Relaxing", "Skiing", "Culture", "Nightlife"];
   const bi = s.slice(5).indexOf(Math.max(...s.slice(5)));
   const bars = names.map((n, i) => [n, s[i]]).concat([[ints[bi], s[5 + bi]]]);
   document.getElementById("copy").innerHTML = `
