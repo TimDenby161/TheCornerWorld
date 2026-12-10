@@ -11,7 +11,7 @@ const NAME = "The Corner World";
 // Who runs the site. The law on selling online (the E-Commerce Regulations 2002) asks for the trader's
 // name, a postal address and an email address on the site: they are `trader` and `contactEmail` in site.json.
 const trader = { name: "", address: "", ...site.trader };
-const UPDATED = "30 November 2026"; // when the privacy notice or the terms last changed: change it with them
+const UPDATED = "10 December 2026"; // when the privacy notice or the terms last changed: change it with them
 const ODBL = `<a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>`;
 // The same policy as the map page
 const CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'";
@@ -105,14 +105,15 @@ writeFileSync(new URL("privacy/index.html", out), page({
 
 <h2 class="section">When you visit the site</h2>
 <ul class="tips">
-<li><b>No tracking:</b> the site has no analytics, no advertising and no cookies of its own, and loads nothing from other websites.</li>
-<li><b>Hosting:</b> the site is served by GitHub Pages. Like any web host, GitHub records the internet (IP) address of each visit in its logs, to keep the service running and secure. We can't see these logs.</li>
+<li><b>No tracking:</b> the site has no analytics scripts, no advertising and no cookies of its own, and loads nothing from other websites. Nothing records what you click or which places you look at.</li>
+<li><b>Hosting:</b> the site is stored on GitHub Pages and reaches you through Cloudflare, which speeds it up and protects it from attacks. Like any web host, both record the internet (IP) address of each visit in their logs, to keep the service running and secure.</li>
+<li><b>Visit counts:</b> Cloudflare gives us totals only: how many visits and page views each day, which pages were opened, and the country visits came from. We never see your IP address or anything else that identifies you. We use these totals to see how the site is used, which is our legitimate interest (UK GDPR Article 6(1)(f)).</li>
 <li><b>Your browser:</b> your choice of light or dark, and, on a trip page, the changes you make and the page's password (so you aren't asked again) are kept in your own browser's storage. They are never sent to us. Clearing your browser's site data removes them.</li>
 <li><b>Links:</b> links to other sites, such as GOV.UK or booking sites, take you to sites with their own privacy notices.</li>
 </ul>
 
 <h2 class="section">Who else handles it</h2>
-<p class="note">Only the companies that run the services above for us: Google (Gmail), Stripe (payments), Kit (our emails) and GitHub (hosting). Each may only use it to provide that service. Some of them hold it in the United States; where they do, it is protected by the UK's data bridge with the US (the UK Extension to the EU-US Data Privacy Framework) or by the standard data protection contracts approved for the UK. We never sell your information or share it for advertising.</p>
+<p class="note">Only the companies that run the services above for us: Google (Gmail), Stripe (payments), Kit (our emails), GitHub (hosting) and Cloudflare (delivering the site and counting visits). Each may only use it to provide that service. Some of them hold it in the United States; where they do, it is protected by the UK's data bridge with the US (the UK Extension to the EU-US Data Privacy Framework) or by the standard data protection contracts approved for the UK. We never sell your information or share it for advertising.</p>
 
 <h2 class="section">Your rights</h2>
 <p class="note">You can ask for a copy of what we hold about you, or for it to be corrected or deleted, ask us to stop or limit using it, or object to how we use it, and you can withdraw any consent you have given${mail ? `, by emailing ${mail}` : ""}. We will reply within a month. If you are unhappy with how we have handled it, you can complain to the Information Commissioner's Office (<a href="https://ico.org.uk/make-a-complaint/">ico.org.uk</a>).</p>
