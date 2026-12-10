@@ -20,6 +20,7 @@ const REGIONS = {
 const ICONS = {
   search: "M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14zM21 21l-4.3-4.3",
   back: "M19 12H5M11 18l-6-6 6-6",
+  share: "M12 15V3M7 8l5-5 5 5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7",
   settings: "M12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
 };
 
@@ -296,16 +297,18 @@ function disclose(box, before) {
 
 // Where to point the map to take in a country: the middle of its land and the angle across it (in radians).
 // A country is framed to fill about 80% of the free map: its outline's circle is padded by a tenth, so near 1 (the circle overstates most shapes)
-// Malaysia is two halves with the sea between, so its size alone frames only one of them
-const FRAMES = { MYS: { lng: 109.6, lat: 3.6, r: 0.16, fill: 1 } };
+// Malaysia is two halves with the sea between, so its size alone frames only one of them. The USA is framed on
+// the lower 48: its land reaches Alaska, which would pull the view out over the North Pacific
+const FRAMES = { MYS: { lng: 109.6, lat: 3.6, r: 0.16, fill: 1 }, USA: { lng: -97, lat: 38, r: 0.49, fill: 1 } };
 function frameOf(country) {
   if (country.frame) return country.frame;
   if (FRAMES[country.id]) return (country.frame = FRAMES[country.id]);
-  // A country drawn mostly as its states is framed by its size, as is one too small for a shape
-  const spread = drawnAsStates(country);
+  // A country drawn mostly as its states is framed by the land of all its states, so a long or scattered one
+  // (Indonesia, Norway, the Philippines) is seen end to end. One too small for a shape is framed by its size
+  const land = drawnAsStates(country) ? [...country.features, ...country.parts.flatMap((part) => part.features)] : country.features;
   const bySize = { lng: country.lng, lat: country.lat, r: clamp(Math.sqrt(country.area / Math.PI) / 6371 * 1.8, 0.004, 1.3), fill: 1 };
-  if (!country.features.length || spread) return (country.frame = bySize);
-  const polygons = country.features.flatMap((f) => f.geometry.type === "MultiPolygon"
+  if (!land.length) return (country.frame = bySize);
+  const polygons = land.flatMap((f) => f.geometry.type === "MultiPolygon"
     ? f.geometry.coordinates.map((coordinates) => ({ type: "Polygon", coordinates }))
     : [f.geometry]);
   // A ring squashed flat by the map's simplification can read as "everything but this island": skip those
@@ -908,7 +911,9 @@ function renderDestination() {
   ].filter(([, value]) => value);
 
   const kids = [
-    h("button", { type: "button", class: "back", onclick: goBack }, icon("back"), whole && drawnAsStates(whole) ? whole.name : "All countries"),
+    h("div", { class: "panel-top" },
+      h("button", { type: "button", class: "back", onclick: goBack }, icon("back"), whole && drawnAsStates(whole) ? whole.name : "All countries"),
+      shareButton(c.name)),
     h("div", { class: "dest-head" },
       h("span", { class: "flag big", text: c.flag, "aria-hidden": "true" }),
       h("div", null,
@@ -983,7 +988,9 @@ function renderCity() {
   const booking = bookRow(partnerLinks(c, city.name));
   if (booking) body.push(h("h2", { class: "section", text: "Book it" }), booking);
   panel.replaceChildren(
-    h("button", { type: "button", class: "back", onclick: goBack }, icon("back"), on.name),
+    h("div", { class: "panel-top" },
+      h("button", { type: "button", class: "back", onclick: goBack }, icon("back"), on.name),
+      shareButton(city.name)),
     h("div", { class: "dest-head" },
       h("span", { class: "flag big", text: c.flag, "aria-hidden": "true" }),
       h("div", null,
@@ -1014,6 +1021,24 @@ function addressFor() {
   return parts.length ? `#${parts.join("&")}` : location.pathname + location.search;
 }
 function writeAddress() { history.replaceState(null, "", addressFor()); }
+
+// Share: the link to what's on show, with the filters. Installed as an app there is no address bar to copy
+// from, so this opens the phone's share sheet; where there is none, it copies the link
+function shareButton(name) {
+  const label = h("span", { text: "Share" });
+  const button = h("button", { type: "button", class: "share", "aria-label": `Share ${name}` }, icon("share"), label);
+  button.addEventListener("click", async () => {
+    const url = new URL(addressFor(), location.href).href;
+    if (navigator.share) {
+      try { await navigator.share({ title: `${name} | The Corner World`, url }); } catch { /* closed without sharing */ }
+      return;
+    }
+    try { await navigator.clipboard.writeText(url); label.textContent = "Link copied"; }
+    catch { label.textContent = "Couldn't copy"; }
+    setTimeout(() => { label.textContent = "Share"; }, 2000);
+  });
+  return button;
+}
 
 // Sets the filters from the address; anything it doesn't name is off
 function readFilters(params) {

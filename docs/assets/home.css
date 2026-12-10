@@ -325,6 +325,10 @@ table.wx { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 
 .home .actions .small { min-height: 42px; }
 .home .back { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 14px -10px; padding: 6px 14px 6px 10px; border-radius: 999px; font-weight: 600; transition: background .15s; }
 .home .back:hover { background: var(--chip-bg); }
+.home .panel-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
+.home .panel-top .back { margin-bottom: 0; }
+.home .share { display: inline-flex; align-items: center; gap: 6px; margin-right: -10px; padding: 6px 14px; border-radius: 999px; font-weight: 600; transition: background .15s; }
+.home .share:hover { background: var(--chip-bg); }
 
 /* A destination */
 .home .dest-head { gap: 14px; }
@@ -386,7 +390,7 @@ table.wx { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 
   :root:has(body.home) { background: #fff; }
   body.home { height: auto; overflow: visible; background: #fff; }
   .home *, .home *::before, .home *::after { animation: none !important; transition: none !important; }
-  .links, .tools, .cue, .legend, .home .tip, .sheet-head, .stage::before, .back { display: none !important; }
+  .links, .tools, .cue, .legend, .home .tip, .sheet-head, .stage::before, .back, .share { display: none !important; }
   .topbar, .stage, .sheet { position: static; }
   .topbar { margin-bottom: 12px; }
   .stage { position: relative; height: 9cm; background: none; }
