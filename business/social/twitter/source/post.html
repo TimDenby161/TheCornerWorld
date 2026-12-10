@@ -57,8 +57,8 @@ function colour(v) {
   }
   return `rgb(${cols[3]})`;
 }
-function best(f, n = 10) {
-  return Object.entries(S).filter(([, c]) => c.a > 20000 && !c.alias)
+function best(f, n = 10, region) {
+  return Object.entries(S).filter(([, c]) => c.a > 20000 && !c.alias && (!region || c.r === region || c.sr === region))
     .sort((a, b) => f(b[1].s) + overall(b[1].s) / 10 - f(a[1].s) - overall(a[1].s) / 10).slice(0, n);
 }
 function list(rows, f) {
@@ -93,7 +93,14 @@ const posts = {
   "33": { spot: "FJI" }, "34": { spot: "LAO" },
   "5": { eye: "Trip planning", h: "Every hour planned.<br>Every £ counted.", sub: "I plan trips as a page on your phone: each day hour by hour, every bus timed, hotels at three prices and <b>one total for your group</b>.<br><br>Try a free sample trip.", phone: "shot.png" },
 };
-const p = posts[P];
+// Any card without editing this file (the cloud routine uses it): ?spec=<JSON>, e.g.
+// {"eye":"Best for hiking","h":"Europe's 10 best<br>countries for hiking","cat":8,"region":"Europe","lng":15,"lat":48}
+// {"spot":"JPN"}   {"eye":"Winter sun","h":"10 places hot<br>in March","temps":[["THA",34],...],"lng":70,"lat":5}
+// cat: 0-12 (Food, Activities, Budget, Family, Safety, Beaches, History, Wildlife, Hiking, Relax, Skiing,
+// Culture, Nightlife) or "overall". region: a region or subregion of countries.json.
+const SPEC = new URLSearchParams(location.search).get("spec");
+const p = SPEC ? Object.assign({ R: 400, cx: 1080, cy: 380, lng: 30, lat: 25 }, JSON.parse(SPEC)) : posts[P];
+if ("cat" in p) Object.assign(p, { f: p.cat === "overall" ? overall : s => s[p.cat], hi: true });
 const byId = id => Object.entries(S).find(([, c]) => c.id === id && !c.alias);
 if (p.spot) {
   const [, c] = byId(p.spot), s = c.s, o = overall(s);
@@ -110,7 +117,7 @@ if (p.spot) {
   corners();
   throw 0;
 }
-const rows = p.hi ? best(p.f) : p.temps ? p.temps.map(([id]) => byId(id)) : null;
+const rows = p.hi ? best(p.f, 10, p.region) : p.temps ? p.temps.map(([id]) => byId(id)) : null;
 const listHtml = p.temps
   ? "<ol>" + p.temps.map(([id, t], i) => { const [, c] = byId(id); return `<li><span class="n">${i + 1}</span><span class="f">${c.f}</span>${c.n.replace("United Arab Emirates", "UAE")}<span class="s" style="background:#eb6834">${t}°</span></li>`; }).join("") + "</ol>"
   : rows ? list(rows, p.f) : `<p class="sub">${p.sub}</p>`;
@@ -159,7 +166,7 @@ function drawGlobe({ lng: LNG0, lat: LAT0, R, cx: CX, cy: CY, f }, picked) {
     }
     if (!any) continue;
     const c = S[geo.id] || S["A2-" + String(geo.id).split("-")[0]];
-    if (picked) ctx.fillStyle = c && picked.has(c.id) ? (posts[P].temps ? "#eb6834" : colour(f(c.s))) : "#e9e6db";
+    if (picked) ctx.fillStyle = c && (picked.has(c.id) || picked.has(c.w)) ? (p.temps ? "#eb6834" : colour(f(c.s))) : "#e9e6db";
     else ctx.fillStyle = c ? colour(f(c.s)) : "#e9e6db";
     ctx.fill("evenodd");
     ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = .8; ctx.stroke();

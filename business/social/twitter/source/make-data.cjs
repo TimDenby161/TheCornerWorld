@@ -9,10 +9,10 @@ const SAFETY = ratings.categories.indexOf("Safety");
 const S = {};
 for (const c of countries) {
   const s = ratings.scores[c.id] || (c.within && ratings.scores[c.within]);
-  if (!c.key || !s) continue;
+  if (!s) continue;   // a country drawn as its regions has no key of its own: listed under its id
   const w = warnings[c.id] || (c.within && !ratings.scores[c.id] && warnings[c.within]);
   const scores = [...s]; if (w && w.safety < scores[SAFETY]) scores[SAFETY] = w.safety;
-  S[c.key] = { id: c.id, n: c.name, f: c.flag, a: c.area, s: scores, lat: c.lat, lng: c.lng, todo: (todo[c.id] || todo[c.within] || []).slice(0, 3), ...(c.within ? { alias: 1 } : {}) };
+  S[c.key || c.id] = { id: c.id, n: c.name, f: c.flag, a: c.area, s: scores, lat: c.lat, lng: c.lng, r: c.region, sr: c.subregion, todo: (todo[c.id] || todo[c.within] || []).slice(0, 3), ...(c.within ? { alias: 1, w: c.within } : {}) };
 }
 fs.writeFileSync(path.join(__dirname, "scores.js"), "const SCORES=" + JSON.stringify(S) + ";\n");
 fs.writeFileSync(path.join(__dirname, "world.js"), "const WORLD=" + fs.readFileSync(D + "world.json", "utf8") + ";\n");
