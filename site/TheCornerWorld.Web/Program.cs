@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.FileProviders;
-using TheCorner.Web;
+using TheCorner.Core;
 using TheCornerWorld.Web;
 
 var builder = WebApplication.CreateBuilder(args);

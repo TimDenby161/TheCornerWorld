@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <!-- The Corner World on ASP.NET Core (phase 1a of the family stack): serves the site in ../../docs
-       as it is, behind TheCorner.Web's security core. docs/ stays the one copy of the pages; a publish
+       as it is, behind TheCorner.Core's security core. docs/ stays the one copy of the pages; a publish
        copies it into wwwroot. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -11,7 +11,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../lib/TheCorner.Web/src/TheCorner.Web/TheCorner.Web.csproj" />
+    <ProjectReference Include="../lib/Core/src/TheCorner.Core/TheCorner.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>

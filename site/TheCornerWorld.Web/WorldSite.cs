@@ -1,10 +1,10 @@
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Extensions.FileProviders;
-using TheCorner.Web;
+using TheCorner.Core;
 
 namespace TheCornerWorld.Web;
 
-// The Corner World's settings for TheCorner.Web, and how it serves the pages in docs/.
+// The Corner World's settings for TheCorner.Core, and how it serves the pages in docs/.
 public static class WorldSite
 {
     // The trip pages style themselves inline (each day's calendar is laid out in style attributes),

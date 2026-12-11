@@ -1,6 +1,6 @@
 # The .NET site (site/): builds it and runs its tests against docs/ on every push and pull request
 # that touches either. Given no secrets. Deploying to Azure comes with phase 1b of the move
-# (TheCornerFC-private brain, apps/family-stack-plan.md), once the owner has moved the DNS.
+# (TheCorner brain, apps/family-stack-plan.md), once the owner has moved the DNS.
 name: Site
 
 on:
