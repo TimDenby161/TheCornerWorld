@@ -4,7 +4,7 @@ An interactive globe that scores every country out of 10, at https://thecornerwo
 
 ## The .NET site (being moved to)
 
-`site/` is The Corner World as an ASP.NET Core app, the first step of moving the family's sites onto one stack: it serves `docs/` exactly as it is, behind the shared security core in `site/lib/TheCorner.Core` (a git submodule: clone with `--recurse-submodules`, or run `git submodule update --init`). Over GitHub Pages it adds real security headers (the page policy as a header, so no other site can frame a page; HSTS), refuses posts from other sites, and has a staging copy that search engines never index. The sample and client trip pages get their own looser policy for their inline styles, and nothing else does.
+`site/` is The Corner World as an ASP.NET Core app, the first step of moving the family's sites onto one stack: it serves `docs/` exactly as it is, behind the shared security core in `site/lib/Core` (a git submodule: clone with `--recurse-submodules`, or run `git submodule update --init`). Over GitHub Pages it adds real security headers (the page policy as a header, so no other site can frame a page; HSTS), refuses posts from other sites, and has a staging copy that search engines never index. The sample and client trip pages get their own looser policy for their inline styles, and nothing else does.
 
 ```bash
 cd site/TheCornerWorld.Web && SITE_ENV=production dotnet run --urls http://127.0.0.1:5290
