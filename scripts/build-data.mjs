@@ -6,7 +6,7 @@ import { advice } from "./advice.mjs";
 import { createRequire } from "node:module";
 import { geoArea, geoCentroid, geoDistance, polygonArea as d3area } from "d3";
 import clip from "polygon-clipping";
-import { feature, merge } from "topojson-client";
+import { feature, merge, mergeArcs } from "topojson-client";
 import { topology } from "topojson-server";
 
 const require = createRequire(import.meta.url);
@@ -90,6 +90,22 @@ const encode = (points) => points.map(([x, y], i) => (i ? [x - points[i - 1][0],
   world.arcs[coast] = encode([[west, y], ...shore.slice(i)]);
   world.arcs.push(encode([...shore.slice(0, i), [west, y]]));
   sahara.splice(sahara.indexOf(~wall), 1, world.arcs.length - 1, ~wall);
+}
+
+// Crimea (with Sevastopol) comes drawn as part of Russia. It is Ukraine's: its piece moves to Ukraine's shape,
+// joined so no border is drawn across the isthmus. (fetch-regions.mjs already leaves it out of Russia's regions.)
+{
+  const russia = geometries.find((g) => g.id === "643");
+  const ukraine = geometries.find((g) => g.id === "804");
+  const inCrimea = (arcs) => {
+    const [lng, lat] = geoCentroid(feature(world, { type: "Polygon", arcs }));
+    return lng > 32.4 && lng < 36.7 && lat > 44.3 && lat < 46;
+  };
+  const crimea = russia.arcs.filter(inCrimea);
+  if (crimea.length !== 1) throw new Error("Crimea: not found as one piece of Russia's shape");
+  russia.arcs = russia.arcs.filter((arcs) => !crimea.includes(arcs));
+  const pieces = [ukraine, { type: "MultiPolygon", arcs: crimea }];
+  Object.assign(ukraine, { type: "MultiPolygon", arcs: mergeArcs(world, pieces).arcs });
 }
 
 // The map draws some territories as part of a larger shape. Each one with a country record of its own gets its
