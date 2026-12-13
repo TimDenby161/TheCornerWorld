@@ -7,7 +7,11 @@ Copy for Thatch and Etsy, ready to paste. Before posting:
 
 ---
 
-## Thatch: profile
+## Thatch: DROPPED 2026-12-11
+
+Thatch.co now redirects to Mindtrip's creator programme (Mindtrip bought Thatch in Jan 2025). It has no paid services or listings any more: only $1 a sign-up referral, tips and booking commission. Kept below for the wording only.
+
+## (old) Thatch: profile
 
 **Display name:** [NAME] · The Corner World
 
