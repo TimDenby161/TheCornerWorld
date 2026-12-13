@@ -436,5 +436,4 @@ I've rated every country on Earth out of 10 for food, things to do, budget and s
 Free, no sign-up.
 
 Card headline: Where's hot in January? Every country rated
-Setup: Website traffic, campaign 43337395, £4.25/day, cap £30, 10–17 Dec (Tim, 2026-12-11), UK, 25–54, English, travel interests and keywords, X Audience Platform off.
-Check 2026-12-11 (2 days): £4.96 spent, 11,124 impressions, 32 link clicks (0.29%, £0.15 a click), all UK; +6 followers (Tim). Kept running.
+Setup: Website traffic, UK, 25–54, English, travel interests and keywords, X Audience Platform off. Budget and results are in the private notes.
