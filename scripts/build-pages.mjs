@@ -410,6 +410,7 @@ console.log(`${places.length} place pages written`);
 // Every figure comes from the data files: the weather month (high, rain), Budget friendly (cost once there) and
 // the overall score before flights, as on the place pages. Places under a warning are left out.
 const HOT = 27; // as in assets/app.js: "Hot" means an average high of 27 °C or more
+const WARM = 24; // a "winter sun" page leads with places this warm or warmer
 const SHORT_HAUL = 4000; // km from London: short-haul from the UK
 // Where flights go in big countries (as HUBS in assets/app.js); other places use their middle
 const HUBS = { RUS: [55.8, 37.6], CAN: [43.7, -79.4], AUS: [-33.9, 151.2], CHN: [31.2, 121.5], BRA: [-23.5, -46.6], USA: [40.7, -74],
@@ -464,7 +465,10 @@ function monthData(i) {
 function monthPage(i) {
   const name = MONTH_NAMES[i], w = monthWord(i), d = monthData(i), up = "../../";
   const weatherOf1 = (c) => placeFacts1.get(c.id).w.m[i];
-  const top = d.great.slice(0, 5);
+  // A "winter sun" page (Dec to Mar) leads with warm places only: highs of WARM° or more, best score first
+  const winter = [11, 0, 1, 2].includes(i);
+  const warm = d.great.filter((c) => weatherOf1(c)[0] >= WARM);
+  const top = (winter && warm.length >= 3 ? warm : d.great).slice(0, 5);
   const row = (c) => {
     const f = placeFacts1.get(c.id), [hi, , rain] = weatherOf1(c);
     return `<tr><th scope="row"><a href="${up}places/${esc(slugOf.get(c.id))}/">${esc(c.flag || "")} ${esc(fullName(c))}</a></th><td>${hi}°</td><td>${rain} mm</td><td>${f.parts[BUDGET]}</td><td>${f.overall.toFixed(1)}</td></tr>`;
@@ -483,14 +487,14 @@ ${table(g.list.slice(0, 8), `${name}: average high, rain in the month, Budget fr
 <ul class="tips">${d.seasonal.slice(0, 10).map(([c, on]) => `<li><a href="${up}places/${esc(slugOf.get(c.id))}/">${esc(c.flag || "")} ${esc(fullName(c))}</a>: ${esc(on.join(", ").toLowerCase().replace(/^./, (ch) => ch.toUpperCase()))}</li>`).join("")}</ul>
 <p class="note"><a href="${up}#when=${w}&amp;for=skiing">See skiing in ${esc(name)} on the globe</a></p>` : "";
   const answer = top.length
-    ? `The best-scoring places with great weather in ${esc(name)}: ${top.map((c) => {
+    ? `The best-scoring places with great weather${winter && warm.length >= 3 ? ` and highs of ${WARM}° or more` : ""} in ${esc(name)}: ${top.map((c) => {
         const [hi, , rain] = weatherOf1(c);
         return `<a href="${up}places/${esc(slugOf.get(c.id))}/">${esc(fullName(c))}</a> (${hi}° highs, ${rain} mm of rain, Budget ${placeFacts1.get(c.id).parts[BUDGET]}/10)`;
       }).join(", ")}.`
     : `No place has great weather in ${esc(name)}.`;
   const nav = `<ul class="tags">${MONTH_NAMES.map((n, j) => j === i ? `<li class="tag">${n}</li>` : `<li><a class="tag" href="../${monthSlug(j)}/">${n}</a></li>`).join("")}</ul>`;
   const hotCount = d.great.filter((c) => weatherOf1(c)[0] >= HOT).length;
-  const sunny = [11, 0, 1, 2].includes(i) ? "winter sun" : "sun";
+  const sunny = winter ? "winter sun" : "sun";
   const PHRASE = { beach: "hot beaches", short: "short-haul", long: "long-haul", cheap: "cheap places", culture: "culture" };
   const body = `
 <p class="back-link"><a href="../">Where to go by month</a></p>
