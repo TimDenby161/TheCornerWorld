@@ -39,6 +39,11 @@ if (made) {
   password = Array.from({ length: 4 }, () => Array.from({ length: 4 }, () => letters[randomInt(letters.length)]).join("")).join("-");
   writeFileSync(passwordFile, password + "\n");
 }
+// Where the buyer got the password: "etsy" (in business/clients/<slug>/source.txt) means the 'Start
+// here' PDF from an Etsy purchase, so the lock page says that instead of "our email"
+const sourceFile = join(client, "source.txt");
+const etsy = existsSync(sourceFile) && readFileSync(sourceFile, "utf8").trim() === "etsy";
+
 // The unlock page forgives capitals and spaces, so the key is made from the same tidied form
 const tidy = (text) => text.toLowerCase().replace(/\s+/g, "");
 
@@ -88,10 +93,10 @@ writeFileSync(join(out, "index.html"), `<!doctype html>
 <link rel="stylesheet" href="../../assets/trip-view.css" id="tv-style">
 </head>
 <body>
-<main class="tv" id="tv">
+<main class="tv" id="tv"${etsy ? ' data-from="etsy"' : ""}>
   <p class="tv-brand"><a href="../../">The Corner World</a></p>
   <h1 class="tv-title">Your trip</h1>
-  <p class="tv-text" id="tv-text" role="status">Enter the password from our email to open your trip page.</p>
+  <p class="tv-text" id="tv-text" role="status">${etsy ? "Enter the password from your 'Start here' PDF to open your trip page." : "Enter the password from our email to open your trip page."}</p>
   <div class="tv-actions" id="tv-actions"></div>
   <noscript><p class="tv-text">Your trip page needs JavaScript switched on.</p></noscript>
 </main>

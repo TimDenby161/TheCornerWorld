@@ -12,6 +12,17 @@
 const box = document.getElementById("tv"), text = document.getElementById("tv-text"), actions = document.getElementById("tv-actions");
 const remembered = `tcw.unlock:${location.pathname.replace(/index\.html$/, "")}`;
 const tidy = (value) => value.toLowerCase().replace(/\s+/g, "");
+// What to say depends on where the password came from: our email (clients) or the Etsy PDF
+const words = box.dataset.from === "etsy" ? {
+  first: "Enter the password from your 'Start here' PDF to open your trip page.",
+  wrong: "That password didn't work. Check it letter by letter against your 'Start here' PDF and try again.",
+  changed: "This trip page has a new password. Download your 'Start here' PDF again from Etsy for the new one.",
+  help: "Bought this on Etsy? The PDF is on your Etsy Purchases page: sign in at etsy.com in a browser and choose Download Files. Stuck? Message the shop on Etsy.",
+} : {
+  first: "Enter the password from our email to open your trip page.",
+  wrong: "That password didn't work. Check it against our email and try again.",
+  changed: "This trip page has a new password. Enter the one from our latest email.",
+};
 const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 
 function el(tag, attrs, ...kids) {
@@ -68,10 +79,11 @@ function ask(locked, message) {
     const trip = await unlock(locked, password).catch((err) => { console.error(err); return null; });
     if (trip) { remember(password); show(trip); return; }
     button.disabled = input.disabled = false;
-    text.textContent = "That password didn't work. Check it against our email and try again.";
+    text.textContent = words.wrong;
     input.select();
   } }, input, button);
   actions.replaceWith(form);
+  if (words.help) form.after(el("p", { class: "tv-text", text: words.help }));
   input.focus();
 }
 
@@ -95,7 +107,7 @@ async function start() {
     if (trip) return show(trip);
     forget(); // the page has a new password since this device last opened it
   }
-  ask(locked, kept ? "This trip page has a new password. Enter the one from our latest email." : "Enter the password from our email to open your trip page.");
+  ask(locked, kept ? words.changed : words.first);
 }
 
 start();
