@@ -16,6 +16,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { join, relative } from "node:path";
 import { pages, stamped } from "./stamp.mjs";
+import { withBeacon, counted, tag as beaconTag, SCRIPT_HOST, CONNECT_HOST } from "./beacon.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url)), docs = join(root, "docs");
 const failures = [], warnings = [];
@@ -34,6 +35,11 @@ const files = (dir, ends) => readdirSync(dir, { withFileTypes: true }).flatMap((
 // ---------- pages ----------
 
 const site = JSON.parse(readFileSync(join(docs, "data/site.json"), "utf8"));
+// Cloudflare's visit counter (scripts/beacon.mjs): on every page but a client's, when the site has a token
+const token = site.analyticsToken || "";
+if (token && !/^[0-9a-f]{32}$/.test(token)) fail(join(docs, "data/site.json"), "analyticsToken must be the 32-character token Cloudflare's Web Analytics gives the site");
+const BEACON = token ? beaconTag(token) : null;
+const counts = (page) => Boolean(token) && counted(docs, page);
 const all = pages();
 for (const page of all) {
   const html = readFileSync(page, "utf8");
@@ -44,10 +50,11 @@ for (const page of all) {
     if (rule("default-src") !== "default-src 'self'") fail(page, "the policy's default-src must be 'self' alone");
     // A locked client page (docs/c/) runs a trip page's script from memory once it has been unscrambled,
     // which needs blob:
-    const scripts = isClient(page) ? "script-src 'self' blob:" : isHome(page) ? `script-src 'self' ${DRIVE_HOST}` : "script-src 'self'";
+    const extra = (host) => counts(page) ? ` ${host}` : "";
+    const scripts = (isClient(page) ? "script-src 'self' blob:" : isHome(page) ? `script-src 'self' ${DRIVE_HOST}` : "script-src 'self'") + extra(SCRIPT_HOST);
     if (rule("script-src") !== scripts) fail(page, `the policy's script-src must be exactly ${scripts.slice(11)}: no inline script, no eval, no other sites`);
     // A page may talk to this site alone
-    const connect = isHome(page) ? `connect-src 'self' ${DRIVE_HOST}` : "connect-src 'self'";
+    const connect = (isHome(page) ? `connect-src 'self' ${DRIVE_HOST}` : "connect-src 'self'") + extra(CONNECT_HOST);
     if (rule("connect-src") !== connect) fail(page, `the policy's connect-src must be exactly ${connect.slice(12)}`);
     for (const key of ["object-src 'none'", "base-uri 'none'", "form-action 'none'"]) if (!policy.includes(key)) fail(page, `the policy is missing ${key}`);
   }
@@ -58,10 +65,12 @@ for (const page of all) {
     if (/\son[a-z]+\s*=/i.test(tag)) fail(page, `an on… attribute (the policy blocks it): ${short}`);
     if (/\b(?:href|src)="\s*javascript:/i.test(tag)) fail(page, `a javascript: address: ${short}`);
     if (isHome(page) && tag === DRIVE_TAG) continue;
+    if (counts(page) && tag === BEACON.slice(0, -"</script>".length)) continue;
     if (/^<(?:script|link|img|iframe|video|audio|source|embed|object)\b/i.test(tag) && /\b(?:src|href)="(?:[a-z]+:)?\/\//i.test(tag) && !/\brel="(?:canonical)"/.test(tag)) fail(page, `loads from another site: ${short}`);
     if (/^<a\b/i.test(tag) && /\btarget="_blank"/.test(tag) && !/\brel="[^"]*\bnoopener\b/.test(tag)) fail(page, `opens a new tab without rel="noopener": ${short}`);
   }
   if (stamped(page, html) !== html) fail(page, "points at an old version of its scripts or styles. Run: npm run build:version");
+  if (withBeacon(html, token, counted(docs, page)) !== html) fail(page, counts(page) ? "is missing Cloudflare's visit counter, or has an old one. Run: npm run build:version" : "has Cloudflare's visit counter where it doesn't belong. Run: npm run build:version");
 }
 
 // ---------- client trip pages ----------

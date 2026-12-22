@@ -18,7 +18,9 @@ npm run check          # must pass before every commit; CI runs it on every push
 - **No outside requests.** No script, font, image, analytics or form posts to another site. The
   CSP on each page enforces it and `npm run check` tests it. Links out are fine. One exception
   (owner, 2026-12-22): Travelpayouts Drive (tpembars.com) on the home page only, for affiliate
-  links; the privacy notice says so. Don't spread it to other pages.
+  links; the privacy notice says so. Don't spread it to other pages. And (owner, 2026-12-22)
+  Cloudflare Web Analytics on every page but a client's (`scripts/beacon.mjs`, token
+  `analyticsToken` in site.json; `build:version` writes it, `check` tests it).
 - **Client data stays private.** `business/clients/` is gitignored: never commit it, copy from
   it into `docs/`, or quote it in a commit message. A client's trip is published only locked
   (`npm run lock -- <slug>`).

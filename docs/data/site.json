@@ -1,5 +1,6 @@
 {
   "currency": "GBP",
+  "analyticsToken": "",
   "contactEmail": "timdenby161@gmail.com",
   "trader": {
     "name": "Tim Denby",
