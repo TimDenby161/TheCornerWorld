@@ -3,9 +3,11 @@
 //
 //   node shot.mjs <url> <out.png> [phone|desktop] [css-selector] [wait-ms]
 //
-//   phone   (default) 430x932 CSS px at 3x, like a recent iPhone; the picture is cropped to 4:5 (1290x1612)
+//   phone   (default) 430x932 CSS px at 3x, like a recent iPhone; the picture is cropped to 4:5 (1290x1612),
+//           from the top of the screen, or from the bottom when a sheet is pulled up there (the globe page's panel)
 //   desktop 1200x675 CSS px at 2x (2400x1350), X's 16:9
-//   css-selector: crop to that element (the part the post is about), scrolled into view, kept inside 4:5 / 16:9 limits
+//   css-selector: crop to that element (the part the post is about), scrolled into view (inside a scrolling
+//           panel too, e.g. "#results" on the globe page), kept inside 4:5 / 16:9 limits and the screen
 //   wait-ms: extra wait after load for the page's scripts and data (default 4000)
 //
 // Chrome: $CHROME, else the Mac app, else google-chrome / chromium on the PATH (cloud).
@@ -78,19 +80,36 @@ await evalJs(`new Promise(done => {
 
 const docWidth = await evalJs('Math.max(document.documentElement.scrollWidth, document.body ? document.body.scrollWidth : 0)');
 let clip = { x: 0, y: 0, width: W, height: Math.min(H, Math.round(W * ratio)), scale: 1 };
+if (!selector && phone) {
+  // A sheet pulled up from the bottom (the globe page's panel after a #c= or #for= link) holds the figures:
+  // a crop from the top of the screen would leave it out, so crop from the bottom instead.
+  const sheetTop = await evalJs(`Math.min(innerHeight, ...[...document.querySelectorAll('body *')].filter(e => {
+    const c = getComputedStyle(e), b = e.getBoundingClientRect();
+    return c.position === 'fixed' && c.display !== 'none' && c.visibility !== 'hidden' && +c.opacity > 0.5
+      && Math.abs(b.bottom - innerHeight) < 2 && b.width > innerWidth * 0.9 && b.height > innerHeight * 0.25; })
+    .map(e => e.getBoundingClientRect().top))`);
+  if (sheetTop < clip.height) clip.y = H - clip.height;
+}
 if (selector) {
   const r = await evalJs(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) return null;
+    // Scroll any panel it sits in (the globe page's sheet scrolls, not the window), then the window
+    el.scrollIntoView({ block: 'start', inline: 'nearest' });
     // Sit the element just below any sticky or fixed header, so the crop doesn't catch half of one.
     const head = Math.max(0, ...[...document.querySelectorAll('body *')].filter(e => { const c = getComputedStyle(e);
       return (c.position === 'sticky' || c.position === 'fixed') && e.getBoundingClientRect().top <= 0 && e.offsetHeight < innerHeight / 3; })
       .map(e => e.getBoundingClientRect().bottom));
     scrollTo(0, Math.max(0, el.getBoundingClientRect().top + scrollY - head - 16)); const b = el.getBoundingClientRect();
-    return { x: b.left + scrollX, y: b.top + scrollY, w: b.width, h: b.height }; })()`);
+    // Keep to what is on screen: inside a scrolling panel the rest of the element is hidden anyway
+    const top = Math.max(0, b.top), bottom = Math.min(innerHeight, b.bottom);
+    return { x: b.left + scrollX, y: top + scrollY, w: b.width, h: bottom - top, vy: scrollY }; })()`);
   if (!r) { ws.close(); chrome.kill(); console.error(`selector not found: ${selector}`); process.exit(3); }
   const width = Math.min(W, Math.ceil(r.w) + 32), x = Math.max(0, Math.floor(r.x) - 16);
-  clip = { x, y: Math.max(0, Math.floor(r.y) - 16), width, height: Math.min(Math.ceil(r.h) + 32, Math.round(width * ratio)), scale: 1 };
+  const y = Math.max(r.vy, Math.floor(r.y) - 16);
+  clip = { x, y, width, height: Math.min(Math.ceil(r.h) + 32, Math.round(width * ratio), r.vy + H - y), scale: 1 };
 }
-const { data } = await send('Page.captureScreenshot', { format: 'png', clip, captureBeyondViewport: true });
+// captureBeyondViewport stays off: with it on, Chrome resizes the page for the capture, the globe page
+// replays its panel's slide-in, and the picture catches that first faded frame (W-017, 2026-12-13).
+const { data } = await send('Page.captureScreenshot', { format: 'png', clip, captureBeyondViewport: false });
 writeFileSync(out, Buffer.from(data, 'base64'));
 ws.close(); chrome.kill();
 console.log(`${out}  viewport ${W}px, page width ${docWidth}px${docWidth > W + 1 ? '  <-- SPILLS SIDEWAYS: site bug' : ''}`);
