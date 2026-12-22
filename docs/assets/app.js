@@ -826,6 +826,9 @@ function renderDiscover() {
       h("p", { class: "group-label", text: q.label }),
       h("div", { class: "seg-row", role: "group", "aria-label": q.label }, q.options.map(([value, label]) =>
         toggle(label, () => (quiz[q.key] || "") === value, () => { quiz[q.key] = value; quiz.on = true; keep(QUIZ_KEY, quiz); }))))),
+    // A soft way on to the paid trip plans once the list has been narrowed down
+    h("p", { class: "home-note" }, "Found somewhere? We can plan the trip for you, day by day. ",
+      h("a", { class: "link", href: "plan/", text: "Trip plans" })),
     h("p", { class: "home-note" }, "Your answers, and the places you tick as been, stay in this browser. Nothing is sent anywhere. ",
       h("button", { type: "button", class: "link", text: "Done", onclick: () => openQuiz(false) })));
   const youLine = h("span", { class: "you-line" });
