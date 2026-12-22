@@ -11,7 +11,7 @@ const NAME = "The Corner World";
 // Who runs the site. The law on selling online (the E-Commerce Regulations 2002) asks for the trader's
 // name, a postal address and an email address on the site: they are `trader` and `contactEmail` in site.json.
 const trader = { name: "", address: "", ...site.trader };
-const UPDATED = "10 December 2026"; // when the privacy notice or the terms last changed: change it with them
+const UPDATED = "22 December 2026"; // when the privacy notice or the terms last changed: change it with them
 const ODBL = `<a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>`;
 // The same policy as the map page
 const CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'";
@@ -105,7 +105,8 @@ writeFileSync(new URL("privacy/index.html", out), page({
 
 <h2 class="section">When you visit the site</h2>
 <ul class="tips">
-<li><b>No tracking:</b> the site has no analytics scripts, no advertising and no cookies of its own, and loads nothing from other websites. Nothing records what you click or which places you look at.</li>
+<li><b>Affiliate links:</b> the home page (and only the home page) loads a script from Travelpayouts, an affiliate network. It turns some links to booking sites into affiliate links, so if you book through one we may earn a small commission at no cost to you. Travelpayouts may record that you clicked such a link and use cookies to credit the booking; their own privacy notice covers this. Every other page loads nothing from other websites.</li>
+<li><b>No analytics:</b> the site has no analytics scripts, no advertising and no cookies of its own. We never see what you click or which places you look at.</li>
 <li><b>Hosting:</b> the site is stored on GitHub Pages and reaches you through Cloudflare, which speeds it up and protects it from attacks. Like any web host, both record the internet (IP) address of each visit in their logs, to keep the service running and secure.</li>
 <li><b>Visit counts:</b> Cloudflare gives us totals only: how many visits and page views each day, which pages were opened, and the country visits came from. We never see your IP address or anything else that identifies you. We use these totals to see how the site is used, which is our legitimate interest (UK GDPR Article 6(1)(f)).</li>
 <li><b>Your browser:</b> your choice of light or dark, and, on a trip page, the changes you make and the page's password (so you aren't asked again) are kept in your own browser's storage. They are never sent to us. Clearing your browser's site data removes them.</li>

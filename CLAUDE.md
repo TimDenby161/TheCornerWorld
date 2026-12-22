@@ -16,7 +16,9 @@ npm run check          # must pass before every commit; CI runs it on every push
 ## Rules that matter
 
 - **No outside requests.** No script, font, image, analytics or form posts to another site. The
-  CSP on each page enforces it and `npm run check` tests it. Links out are fine.
+  CSP on each page enforces it and `npm run check` tests it. Links out are fine. One exception
+  (owner, 2026-12-22): Travelpayouts Drive (tpembars.com) on the home page only, for affiliate
+  links; the privacy notice says so. Don't spread it to other pages.
 - **Client data stays private.** `business/clients/` is gitignored: never commit it, copy from
   it into `docs/`, or quote it in a commit message. A client's trip is published only locked
   (`npm run lock -- <slug>`).

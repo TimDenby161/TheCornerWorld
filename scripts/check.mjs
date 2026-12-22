@@ -22,6 +22,11 @@ const failures = [], warnings = [];
 const name = (file) => relative(root, file);
 const fail = (file, message) => failures.push(`${name(file)}: ${message}`);
 const isClient = (file) => /^c[\\/]/.test(relative(docs, file)); // a client's trip page, in docs/c/
+// The one outside script allowed: Travelpayouts Drive (affiliate links), on the home page only
+// (owner, 2026-12-22). The privacy notice says so; every other page stays self-only.
+const DRIVE_HOST = "tpembars.com";
+const DRIVE_TAG = '<script async data-cmp-ab="2" src="https://tpembars.com/NjIyNDEz.js?t=622413">';
+const isHome = (file) => relative(docs, file) === "index.html";
 
 const files = (dir, ends) => readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
   entry.isDirectory() ? files(join(dir, entry.name), ends) : ends.some((end) => entry.name.endsWith(end)) ? [join(dir, entry.name)] : []);
@@ -39,10 +44,11 @@ for (const page of all) {
     if (rule("default-src") !== "default-src 'self'") fail(page, "the policy's default-src must be 'self' alone");
     // A locked client page (docs/c/) runs a trip page's script from memory once it has been unscrambled,
     // which needs blob:
-    const scripts = isClient(page) ? "script-src 'self' blob:" : "script-src 'self'";
+    const scripts = isClient(page) ? "script-src 'self' blob:" : isHome(page) ? `script-src 'self' ${DRIVE_HOST}` : "script-src 'self'";
     if (rule("script-src") !== scripts) fail(page, `the policy's script-src must be exactly ${scripts.slice(11)}: no inline script, no eval, no other sites`);
     // A page may talk to this site alone
-    if (rule("connect-src") !== "connect-src 'self'") fail(page, "the policy's connect-src must be 'self' alone");
+    const connect = isHome(page) ? `connect-src 'self' ${DRIVE_HOST}` : "connect-src 'self'";
+    if (rule("connect-src") !== connect) fail(page, `the policy's connect-src must be exactly ${connect.slice(12)}`);
     for (const key of ["object-src 'none'", "base-uri 'none'", "form-action 'none'"]) if (!policy.includes(key)) fail(page, `the policy is missing ${key}`);
   }
   const tags = html.match(/<[a-zA-Z][^>]*>/g) || [];
@@ -51,6 +57,7 @@ for (const page of all) {
     if (/^<script\b/i.test(tag) && !/\bsrc="/.test(tag)) fail(page, `script written into the page (the policy blocks it): ${short}`);
     if (/\son[a-z]+\s*=/i.test(tag)) fail(page, `an on… attribute (the policy blocks it): ${short}`);
     if (/\b(?:href|src)="\s*javascript:/i.test(tag)) fail(page, `a javascript: address: ${short}`);
+    if (isHome(page) && tag === DRIVE_TAG) continue;
     if (/^<(?:script|link|img|iframe|video|audio|source|embed|object)\b/i.test(tag) && /\b(?:src|href)="(?:[a-z]+:)?\/\//i.test(tag) && !/\brel="(?:canonical)"/.test(tag)) fail(page, `loads from another site: ${short}`);
     if (/^<a\b/i.test(tag) && /\btarget="_blank"/.test(tag) && !/\brel="[^"]*\bnoopener\b/.test(tag)) fail(page, `opens a new tab without rel="noopener": ${short}`);
   }
