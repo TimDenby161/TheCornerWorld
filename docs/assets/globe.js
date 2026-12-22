@@ -758,7 +758,23 @@ window.createGlobe = function createGlobe({ wrap, base, over, topology, object, 
       c.globalAlpha = 1;
       hits.push({ x: q[0], y: q[1], r: close ? 9 : 4.5, target: { type: "country", country: d.country } });
     }
+    drawTicks(c);
     drawPins(c);
+  }
+
+  // The places the visitor has been: a small round tick at the middle of each. Not clickable, so a click
+  // there still opens the country under it.
+  let ticks = [];
+  function drawTicks(c) {
+    if (!ticks.length) return;
+    const r = ppd() >= DOT_PPD ? 7 : 5.5;
+    for (const t of ticks) {
+      const q = spot(t, 10); if (!q) continue;
+      c.beginPath(); c.arc(q[0], q[1], r, 0, 7);
+      c.fillStyle = theme.paper; c.fill(); c.strokeStyle = theme.ink; c.lineWidth = 1.5; c.stroke();
+      c.beginPath(); c.moveTo(q[0] - r * 0.45, q[1]); c.lineTo(q[0] - r * 0.1, q[1] + r * 0.38); c.lineTo(q[0] + r * 0.5, q[1] - r * 0.38);
+      c.strokeStyle = theme.ink; c.lineWidth = r > 6 ? 2 : 1.6; c.stroke();
+    }
   }
 
   // The cities of the country on show: a pin each, named where the names don't collide. The list comes in
@@ -938,6 +954,12 @@ window.createGlobe = function createGlobe({ wrap, base, over, topology, object, 
     pins(list, chosen = null) {
       pins = list || []; pinOn = chosen;
       for (const p of pins) p.v ??= vec(p.lng, p.lat);
+      invalidate(false);
+    },
+    // The places to tick, [{ lng, lat }]
+    ticks(list) {
+      ticks = list || [];
+      for (const t of ticks) t.v ??= vec(t.lng, t.lat);
       invalidate(false);
     },
     get k() { return mode === "flat" ? flat.k : view.k; },

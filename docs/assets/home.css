@@ -420,3 +420,23 @@ table.wx { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 
 .warning-title { font-weight: 750; }
 .warning a { color: inherit; text-decoration: underline; }
 .card-warn { margin-top: 5px; font-size: 12px; font-weight: 700; color: var(--warn-text, #8a5a00); }
+
+/* For you (app.js): the quiz, the line saying what it does, places ticked as been, and LGBT+ laws */
+.foryou { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; min-height: 30px; }
+.foryou .you-label { margin: 0; flex: none; }
+.you-line { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--text-secondary); }
+.you-line.off { text-decoration: line-through; color: var(--text-muted); }
+.home .chip.you-on { flex: none; padding: 3px 10px; font-size: 12px; }
+.home .chip.you-on[hidden] { display: none; }
+.you-btn { flex: none; height: 30px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-1); color: var(--blue-text); font-size: 13px; font-weight: 650; cursor: pointer; }
+.you-btn:hover, .you-btn[aria-expanded="true"] { border-color: var(--strong-line); }
+.quiz { display: grid; gap: 10px; }
+.quiz .group-label { margin-bottom: 5px; }
+.quiz .home-note { margin: 0; }
+.quiz .link { font-weight: 700; }
+.been-tag { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--chip-bg); color: var(--text-secondary); font-size: 11px; font-weight: 700; vertical-align: 2px; }
+.been-btn { margin-top: 8px; height: 30px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-1); color: var(--text-secondary); font-size: 13px; font-weight: 650; cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
+.been-btn:hover { border-color: var(--strong-line); color: var(--text-primary); }
+.been-btn[aria-pressed="true"] { background: var(--blue-btn); border-color: var(--blue-btn); color: #fff; }
+.lgbt-line.good { color: var(--aqua-strong); font-weight: 600; }
+@media (max-width: 820px) { .foryou { margin-top: 8px; } }

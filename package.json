@@ -5,6 +5,7 @@
   "scripts": {
     "build:data": "node scripts/build-data.mjs",
     "build:weather": "node scripts/build-weather.mjs",
+    "build:lgbt": "node scripts/build-lgbt.mjs",
     "build:pages": "node scripts/build-pages.mjs && node scripts/stamp.mjs",
     "build:version": "node scripts/stamp.mjs",
     "check": "node scripts/check.mjs && node scripts/test-globe.mjs",
