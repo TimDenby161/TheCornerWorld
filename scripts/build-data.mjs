@@ -243,6 +243,7 @@ const states = {
   PAK: { "PK-GB": { town: "Gilgit" }, PAK: {} },
   OMN: { "OM-DHO": { town: "Salalah" }, OMN: {} },
   ETH: { "ET-AFR": { town: "Semera" }, ETH: {} },
+  TZA: { "TZ-ZAN": { town: "Stone Town" }, TZA: {} },
 };
 // Outlines too small to list on their own are drawn as part of a neighbour
 const drawnWith = { "AU-X02~": "AU-NSW" }; // Jervis Bay Territory, with New South Wales

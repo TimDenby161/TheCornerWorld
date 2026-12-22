@@ -125,6 +125,8 @@ const REGIONS = {
   PAK: { regions: [["PK-GB", "Gilgit-Baltistan", ["PK-GB"]], ["PAK", "Pakistan", "rest"]] },
   OMN: { regions: [["OM-DHO", "Dhofar", ["OM-ZU"]], ["OMN", "Oman", "rest"]] },
   ETH: { regions: [["ET-AFR", "Danakil & Afar", ["ET-AF"]], ["ETH", "Ethiopia", "rest"]] },
+  // Zanzibar: Unguja and Pemba, whose long rains, beaches and costs are not the mainland's safari (owner, 2026-12-15)
+  TZA: { regions: [["TZ-ZAN", "Zanzibar", ["TZ-06", "TZ-07", "TZ-10", "TZ-11", "TZ-15"]], ["TZA", "Tanzania", "rest"]] },
 };
 
 const require = createRequire(import.meta.url);
