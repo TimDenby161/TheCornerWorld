@@ -10,7 +10,7 @@ showed about 50 posts in a week, 31 followers, 0 replies and 0 likes: posting mo
   In any run before then, if `recent 2` doesn't show it, run `buffer_post.py post business/social/twitter/cloud/once/been.json --dry-run`,
   then for real. Use its words and picture exactly as they are. It is as well as the mystery country post, never in place of it.
 - **Sat 26 Dec at 12:30** (owner, 2026-12-23: "make sure everyone's aware of what's been added") is the "About you" post,
-  `once/about.json`: the same way, in the first run that finds that slot free. It takes that slot, so write no other post for it.
+  `once/about.json`: if `scheduled` doesn't show it, queue it in this run, however far ahead that is (`post once/about.json`, dry run first). It takes that slot, so write no other post for it.
 - **The account now shows Tim's face ("Tim | TheCorner World").** Write as Tim, first person, like a friend who has been
   there: an opinion, a place he'd pick and why, one question people want to answer ("Where would you go in February?").
   Fewer bare top-10 lists; at most one a day.
