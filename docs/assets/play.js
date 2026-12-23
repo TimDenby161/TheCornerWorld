@@ -32,6 +32,28 @@ function answerFor(day, pool) {
   return [...pool].sort((a, b) => hash(`${a}${round}`) - hash(`${b}${round}`) || (a < b ? -1 : 1))[at];
 }
 
+// One clue to start and one more after each wrong guess, from the site's own data, vague to plain
+function cluesFor(c, app) {
+  const out = [];
+  const all = app.ratings.scores[c.id] || [], names = [...["Food", "Activities", "Low costs", "Families", "Safety"], ...app.ratings.interests];
+  const best = all.map((n, i) => [n, names[i]]).filter(([n]) => n != null).sort((x, y) => y[0] - x[0]).slice(0, 3).map(([, n]) => n.toLowerCase());
+  out.push(["Best for", best.join(", ")]);
+  const wx = app.weatherOf(c.id)?.m;
+  if (wx) {
+    const highs = wx.map((m) => m[0]), good = app.greatMonths(c.id);
+    out.push(["Weather", `highs of ${Math.min(...highs)}° to ${Math.max(...highs)}° through the year${good.length ? `, best ${good.length === 12 ? "all year" : app.monthRanges(good)}` : ""}`]);
+  }
+  // Things to do, least famous first, with the country's own name (or the start of it: Zambezi) blanked out
+  const stems = c.name.split(/[\s-]+/).filter((w) => w.length > 3).map((w) => plain(w).slice(0, 4));
+  const veil = (t) => t.split(" ").map((w) => (stems.some((s) => plain(w).includes(s)) ? "…" : w)).join(" ");
+  const todo = (app.activities[c.id] || []).slice(0, 3).reverse().map(veil);
+  for (const t of todo.slice(0, 2)) out.push(["To do", t]);
+  out.push(["Starts with", `${c.name[0]}, ${c.name.replace(/[^\p{L}]/gu, "").length} letters`]);
+  const capital = c.capital && !plain(c.capital).includes(plain(c.name).slice(0, 4)) && c.capital;
+  out.push(capital ? ["Capital", capital] : ["Languages", c.languages.join(", ")]);
+  return out;
+}
+
 window.createPlay = (app) => {
   const { h, icon, state, byId, countries, panel, keep, kept, monthRanges } = app;
   const wholes = countries.filter((c) => !c.within).sort((a, b) => a.name.localeCompare(b.name));
@@ -137,28 +159,6 @@ window.createPlay = (app) => {
     if (!over() && matchMedia("(pointer: fine)").matches) panel.querySelector("#guess")?.focus();
   }
 
-  // One clue to start and one more after each wrong guess, from the site's own data, vague to plain
-  function clues() {
-    const c = byId.get(game.answer), out = [];
-    const all = app.ratings.scores[c.id] || [], names = [...["Food", "Activities", "Low costs", "Families", "Safety"], ...app.ratings.interests];
-    const best = all.map((n, i) => [n, names[i]]).filter(([n]) => n != null).sort((x, y) => y[0] - x[0]).slice(0, 3).map(([, n]) => n.toLowerCase());
-    out.push(["Best for", best.join(", ")]);
-    const wx = app.weatherOf(c.id)?.m;
-    if (wx) {
-      const highs = wx.map((m) => m[0]), good = app.greatMonths(c.id);
-      out.push(["Weather", `highs of ${Math.min(...highs)}° to ${Math.max(...highs)}° through the year${good.length ? `, best ${good.length === 12 ? "all year" : monthRanges(good)}` : ""}`]);
-    }
-    // Things to do, least famous first, with the country's own name (or the start of it: Zambezi) blanked out
-    const stems = c.name.split(/[\s-]+/).filter((w) => w.length > 3).map((w) => plain(w).slice(0, 4));
-    const veil = (t) => t.split(" ").map((w) => (stems.some((s) => plain(w).includes(s)) ? "…" : w)).join(" ");
-    const todo = (app.activities[c.id] || []).slice(0, 3).reverse().map(veil);
-    for (const t of todo.slice(0, 2)) out.push(["To do", t]);
-    out.push(["Starts with", `${c.name[0]}, ${count(c.name.replace(/[^\p{L}]/gu, "").length, "letter")}`]);
-    const capital = c.capital && !plain(c.capital).includes(plain(c.name).slice(0, 4)) && c.capital;
-    out.push(capital ? ["Capital", capital] : ["Languages", c.languages.join(", ")]);
-    return out;
-  }
-
   // A field that suggests countries as you type; Enter or a tap chooses
   function picker(id, label, choose, skip) {
     const list = h("div", { class: "picks", role: "group", "aria-label": "Matching countries" });
@@ -221,7 +221,7 @@ window.createPlay = (app) => {
         app.account.footnote("play"));
       else kids.push(h("p", { class: "note", text: "Practice rounds don't count towards your run." }));
     } else {
-      const shown = clues().slice(0, game.guesses.length + 1);
+      const shown = cluesFor(byId.get(game.answer), app).slice(0, game.guesses.length + 1);
       kids.push(
         h("dl", { class: "clues", "aria-live": "polite" }, shown.map(([k, v], i) => h("div", { class: i === shown.length - 1 ? "new" : "" }, h("dt", { text: k }), h("dd", { text: v })))));
       if (pending) {
@@ -336,4 +336,6 @@ window.createPlay = (app) => {
     offer(ids) { offered = ids.filter((id) => byId.has(id) && !app.hasBeen(id)); },
   };
 };
+// For business/social/twitter/cloud/mystery.mjs, which writes the daily X post
+window.createPlay.rules = { POOL, FIRST_DAY, answerFor, cluesFor };
 })();
