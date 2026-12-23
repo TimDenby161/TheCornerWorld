@@ -1,0 +1,118 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import worker from "../src/index.js";
+import { mergePlay, cleanPlay, isPlace, BLANK } from "../src/merge.js";
+import { environment, google } from "./fake.mjs";
+import { readFileSync } from "node:fs";
+
+const SITE = "https://thecornerworld.com", today = Math.floor(Date.now() / 864e5);
+const jar = (res) => res.headers.getSetCookie().map((c) => c.split(";")[0]).filter((c) => !c.endsWith("=")).join("; ");
+const get = (env, path, cookie = "") => worker.fetch(new Request(SITE + path, { headers: { cookie } }), env);
+const post = (env, path, cookie, body = {}, headers = {}) => worker.fetch(new Request(SITE + path, { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body), headers: { cookie, origin: SITE, "content-type": "application/json", ...headers } }), env);
+async function signIn(env, sub = "111", to = "") {
+  google.sub = sub; google.change = {};
+  const out = await get(env, `/api/auth/google${to}`), at = new URL(out.headers.get("location"));
+  google.nonce = at.searchParams.get("nonce");
+  const back = await get(env, `/api/auth/callback?code=good&state=${at.searchParams.get("state")}`, jar(out));
+  return { cookie: jar(back), back, at, flow: jar(out) };
+}
+
+test("signing in, and what the cookies allow", async () => {
+  const env = environment(), { cookie, back, at } = await signIn(env, "111", "?to=been");
+  assert.equal(at.origin, "https://accounts.google.com");
+  assert.equal(at.searchParams.get("redirect_uri"), `${SITE}/api/auth/callback`);
+  assert.equal(at.searchParams.get("code_challenge_method"), "S256");
+  assert.equal(back.headers.get("location"), `${SITE}/#been`);
+  const set = back.headers.getSetCookie().find((c) => c.startsWith("__Host-tcw="));
+  for (const need of ["Secure", "HttpOnly", "SameSite=Lax", "Path=/"]) assert.match(set, new RegExp(need));
+  const me = await (await get(env, "/api/me", cookie)).json();
+  assert.deepEqual([me.signedIn, me.live, me.been], [true, true, []]);
+  assert.equal(JSON.stringify(env.DB.raw.prepare("SELECT * FROM sessions").all()).includes(cookie.split("=")[1]), false, "the cookie itself is not stored");
+});
+
+test("sign-ins that must fail", async () => {
+  const env = environment();
+  const bad = async (change, query, keepFlow = true) => {
+    const out = await get(env, "/api/auth/google"), at = new URL(out.headers.get("location"));
+    google.nonce = at.searchParams.get("nonce"); google.change = change;
+    const res = await get(env, `/api/auth/callback?${query ?? `code=good&state=${at.searchParams.get("state")}`}`, keepFlow ? jar(out) : "");
+    assert.equal(res.headers.get("location"), `${SITE}/#account=failed`);
+    assert.equal(jar(res), "");
+  };
+  await bad({}, "code=good&state=other");
+  await bad({}, undefined, false);
+  await bad({}, "error=access_denied");
+  await bad({ aud: "someone else" });
+  await bad({ iss: "https://evil.example" });
+  await bad({ exp: 1 });
+  await bad({ nonce: "other" });
+  await bad({ sub: "" });
+  assert.equal(env.DB.raw.prepare("SELECT COUNT(*) n FROM users").get().n, 0);
+  const { back } = await signIn(env, "111", "?to=https://evil.example");
+  assert.equal(back.headers.get("location"), `${SITE}/#account`);
+});
+
+test("not set up yet: nothing offered, nobody sent to Google", async () => {
+  const env = environment({ GOOGLE_CLIENT_SECRET: undefined });
+  assert.deepEqual(await (await get(env, "/api/me")).json(), { live: false, ready: false, signedIn: false });
+  assert.equal((await get(env, "/api/auth/google")).headers.get("location"), `${SITE}/#account=failed`);
+  assert.equal((await (await get(environment({ ACCOUNTS_LIVE: "no" }), "/api/me")).json()).live, false);
+});
+
+test("places and the record follow a person between devices, and never reach anyone else", async () => {
+  const env = environment(), a = await signIn(env, "111"), b = await signIn(env, "111"), other = await signIn(env, "222");
+  await post(env, "/api/sync", a.cookie, { add: ["FRA", "JPN", "US-CA"], play: { ...BLANK, day: today, guesses: ["FRA"], last: today - 1, streak: 2, best: 2, played: 2, won: 2 } });
+  await post(env, "/api/sync", b.cookie, { add: ["ISL", "FRA"], remove: ["JPN"] });
+  const me = await (await get(env, "/api/me", a.cookie)).json();
+  assert.deepEqual(me.been, ["FRA", "ISL", "US-CA"]);
+  assert.equal(me.play.streak, 2);
+  const theirs = await (await get(env, "/api/me", other.cookie)).json();
+  assert.deepEqual([theirs.been, theirs.play.streak], [[], 0]);
+});
+
+test("changes need our own page, a sign-in and sense", async () => {
+  const env = environment(), { cookie } = await signIn(env);
+  assert.equal((await post(env, "/api/sync", cookie, {}, { origin: "https://evil.example" })).status, 403);
+  assert.equal((await post(env, "/api/sync", cookie, {}, { "content-type": "text/plain" })).status, 403);
+  assert.equal((await post(env, "/api/delete", cookie, {}, { origin: "null" })).status, 403);
+  assert.equal((await post(env, "/api/sync", "", {})).status, 401);
+  assert.equal((await post(env, "/api/sync", "__Host-tcw=made-up", {})).status, 401);
+  for (const body of ["{", { add: ["<b>"] }, { add: "FRA" }, { add: Array(601).fill("FRA") }, { play: null }, { play: { streak: -1 } }, { play: { day: today + 9 } }, { play: { streak: 50 } }])
+    assert.equal((await post(env, "/api/sync", cookie, body)).status, 400, JSON.stringify(body).slice(0, 40));
+  assert.equal((await post(env, "/api/sync", cookie, "x".repeat(20001))).status, 413);
+  assert.equal((await get(env, "/api/nothing")).status, 404);
+});
+
+test("signing out ends that device only; deleting removes everything", async () => {
+  const env = environment(), a = await signIn(env), b = await signIn(env);
+  await post(env, "/api/sync", a.cookie, { add: ["FRA"] });
+  await post(env, "/api/signout", a.cookie);
+  assert.equal((await (await get(env, "/api/me", a.cookie)).json()).signedIn, false);
+  assert.equal((await (await get(env, "/api/me", b.cookie)).json()).signedIn, true);
+  await post(env, "/api/delete", b.cookie);
+  for (const t of ["users", "sessions", "been"]) assert.equal(env.DB.raw.prepare(`SELECT COUNT(*) n FROM ${t}`).get().n, 0, t);
+});
+
+test("a sign-in is renewed as it is used, and runs out when it isn't", async () => {
+  const env = environment(), { cookie } = await signIn(env), old = Math.floor(Date.now() / 1000) - 8 * 86400;
+  env.DB.raw.exec(`UPDATE sessions SET renewed = ${old}`);
+  assert.match(jar(await get(env, "/api/me", cookie)), /^__Host-tcw=/);
+  assert.equal(jar(await get(env, "/api/me", cookie)), "");
+  env.DB.raw.exec("UPDATE sessions SET expires = 5");
+  assert.equal((await (await get(env, "/api/me", cookie)).json()).signedIn, false);
+});
+
+test("merging two records", () => {
+  const r = (o) => ({ ...BLANK, ...o });
+  const both = (a, b) => { const x = mergePlay(a, b); assert.deepEqual(x, mergePlay(b, a), "either way round"); assert.deepEqual(mergePlay(x, b), x, "again changes nothing"); return x; };
+  const five = r({ day: 99, guesses: ["FRA"], last: 99, streak: 5, best: 6, played: 9, won: 8 });
+  assert.equal(both(five, r({ day: 100, guesses: ["ITA"], last: 100, streak: 1, best: 1, played: 1, won: 1 })).streak, 6);
+  assert.equal(both(five, r({ last: 102, streak: 1, best: 1, played: 1, won: 1 })).streak, 1);
+  assert.deepEqual(both(five, r({ day: 99, guesses: ["FRA", "ITA"] })).guesses, ["FRA", "ITA"]);
+  assert.deepEqual(both(five, BLANK), five);
+  assert.ok(cleanPlay(both(five, r({ last: 100, streak: 1, best: 1, played: 1, won: 1 })), 200), "a merged record passes our own check");
+});
+
+test("every place on the map is one the account can keep", () => {
+  for (const { id } of JSON.parse(readFileSync(new URL("../../docs/data/countries.json", import.meta.url), "utf8"))) assert.ok(isPlace(id), id);
+});

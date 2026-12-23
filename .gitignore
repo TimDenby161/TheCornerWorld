@@ -8,3 +8,6 @@ business/clients/
 # The launch plan and newsletter drafts: private working notes
 business/launch-plan.md
 business/emails/
+
+# Cloudflare tool leftovers
+.wrangler/

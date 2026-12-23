@@ -21,6 +21,8 @@ npm run check          # must pass before every commit; CI runs it on every push
   links; the privacy notice says so. Don't spread it to other pages. And (owner, 2026-12-22)
   Cloudflare Web Analytics on every page but a client's (`scripts/beacon.mjs`, token
   `analyticsToken` in site.json; `build:version` writes it, `check` tests it).
+- **Accounts** (owner, 2026-12-23) are a Cloudflare Worker at thecornerworld.com/api/* (`account/`, its own README), so
+  signing in needs no outside request from a page. Optional always: nothing on the site may need an account.
 - **Client data stays private.** `business/clients/` is gitignored: never commit it, copy from
   it into `docs/`, or quote it in a commit message. A client's trip is published only locked
   (`npm run lock -- <slug>`).

@@ -1,0 +1,24 @@
+# The accounts Worker (src/index.js), on Cloudflare's free plan: 100,000 requests a day shared with the owner's other
+# sites. Only thecornerworld.com/api/* reaches it; GitHub Pages serves everything else as before. Over the free
+# limits it stops until midnight UTC, and the map and game carry on in the browser.
+#   npm run db       applies migrations/ to the real database
+#   npm run deploy   tests, then puts the Worker live
+name = "thecornerworld-account"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "thecornerworld.com/api/*", zone_name = "thecornerworld.com" }]
+
+# ACCOUNTS_LIVE: "yes" offers sign-in on the site; "no" leaves it only at thecornerworld.com/#account, for trying out.
+# GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are secrets, set in Cloudflare and never written here.
+[vars]
+ORIGIN = "https://thecornerworld.com"
+ACCOUNTS_LIVE = "no"
+
+# Held in the European Union (made 2026-12-23 with --jurisdiction eu)
+[[d1_databases]]
+binding = "DB"
+database_name = "thecornerworld"
+database_id = "2641d5d4-76e4-47b1-abe4-d274791d9e4a"
+migrations_dir = "migrations"

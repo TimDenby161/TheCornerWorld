@@ -23,3 +23,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      # The accounts Worker: no packages needed
+      - run: npm test
+        working-directory: account

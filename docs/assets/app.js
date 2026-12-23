@@ -222,13 +222,13 @@ function scoreBadge(score, colour, value = score.overall, title = `Scores ${scor
   badge.style.setProperty("--score", colour);
   return badge;
 }
-let globe = null, play = null; // play: the mystery country and Where I've been (assets/play.js)
+let globe = null, play = null, account = null; // the mystery country and Where I've been (assets/play.js); signing in (assets/account.js)
 const state = { home: "GBR", info: "todo", view: null, cameFrom: null, selected: null, city: null, query: "", sort: "score", month: 0, hot: false, lgbt: false, region: "", great: new Set(), likes: new Set(), scroll: 0 };
 
 // ---------- just for you, kept in this browser ----------
 
 // Nothing here is sent anywhere: the places a visitor has been and their quiz answers stay in localStorage,
-// like the light/dark choice and "Flying from". There are no accounts.
+// like the light/dark choice and "Flying from", unless they sign in (assets/account.js).
 const BEEN_KEY = "tcw.been", QUIZ_KEY = "tcw.quiz";
 const keep = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage blocked: lasts for this visit */ } };
 const kept = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
@@ -239,6 +239,7 @@ const hasBeen = (id) => been.has(id) || Boolean(byId.get(id)?.within && been.has
 function setBeen(id, yes) {
   if (yes) been.add(id); else been.delete(id);
   keep(BEEN_KEY, [...been]);
+  account.noteBeen(id, yes);
 }
 
 // The quiz: four questions that filter and re-rank the list and the map. Each answer's first choice is "no
@@ -764,6 +765,7 @@ function goBack() {
 
 // The mystery country ("play") or Where I've been ("been") in the panel, or null for every country
 function setView(view) {
+  if (state.view === "account" && view !== "account") account.closed();
   state.view = view;
   document.body.classList.toggle("in-play", Boolean(view));
 }
@@ -774,6 +776,7 @@ function openView(view) {
   hideHint();
   globe.light(null);
   if (view) play.ready();
+  if (view === "account") account.opened();
   if (globe.k > 1.5) globe.home();
   writeAddress();
   paint();
@@ -1063,7 +1066,7 @@ function renderDestination() {
 
   const kids = [
     h("div", { class: "panel-top" },
-      h("button", { type: "button", class: "back", onclick: goBack }, icon("back"), whole && drawnAsStates(whole) ? whole.name : state.cameFrom === "play" ? "Mystery country" : state.cameFrom === "been" ? "Where I've been" : "All countries"),
+      h("button", { type: "button", class: "back", onclick: goBack }, icon("back"), whole && drawnAsStates(whole) ? whole.name : state.cameFrom === "play" ? "Mystery country" : state.cameFrom === "been" ? "Where I've been" : state.cameFrom === "account" ? "Your account" : "All countries"),
       shareButton(c.name)),
     h("div", { class: "dest-head" },
       h("span", { class: "flag big", text: c.flag, "aria-hidden": "true" }),
@@ -1232,8 +1235,9 @@ function readFilters(params) {
 function openFromHash() {
   const params = new URLSearchParams(location.hash.slice(1));
   readFilters(params);
-  const view = ["play", "been"].find((v) => params.has(v));
+  const view = ["play", "been", "account"].find((v) => params.has(v));
   if (view) {
+    if (params.get("account") === "failed") account.failed();
     if (view === "been") play.offer((params.get("been") || "").split(","));
     openView(view);
     return true;
@@ -1290,7 +1294,7 @@ async function start() {
     for (const city of list) { city.id = `${id.toLowerCase()}-${slug(city.name)}`; city.country = byId.get(id); cityById.set(city.id, city); }
   }
   buildMap(world);
-  play = createPlay({
+  const shared = {
     h, icon, state, byId, countries, panel, keep, kept, monthRanges, scoreScale, weatherOf, greatMonths, activities, ratings, REGIONS, globe,
     hasBeen, setBeen, beenButton, select, paint, open: openView,
     get been() { return been; },
@@ -1298,7 +1302,14 @@ async function start() {
     // On a phone: the whole sheet while typing, then as tall as the page needs, down to its last element
     raise: () => { if (phone.matches && snap !== "full") setSnap("full"); },
     fit: (last) => { if (phone.matches) { filtersFit = last.offsetTop + last.offsetHeight + 14; setSnap("half"); } },
-  });
+    render,
+    replaceBeen(places) { been = new Set([...places].filter((id) => byId.has(id))); keep(BEEN_KEY, [...been]); },
+    get play() { return play; },
+    get account() { return account; },
+  };
+  account = createAccount(shared);
+  play = createPlay(shared);
+  account.check(); // asks our own server whether this browser is signed in
   paint();
   sheetDrag();
   setSnap("half", false);

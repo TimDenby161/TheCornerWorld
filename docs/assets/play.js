@@ -1,6 +1,7 @@
 // The Corner World: reasons to come back. The menu behind the name (top left), the daily mystery country and the
 // "Where I've been" page. app.js makes these once its data has loaded and hands over what they need; both pages
-// show in the panel and use the globe as their board. Everything is kept in the visitor's browser: no accounts.
+// show in the panel and use the globe as their board. Everything is kept in the visitor's browser, and in their account if
+// they sign in (assets/account.js).
 (() => {
 "use strict";
 
@@ -71,12 +72,14 @@ window.createPlay = (app) => {
 
   // What is kept: today's guesses, and the record. `last` is the last day won, for the run of days
   const blank = { day: 0, guesses: [], last: 0, streak: 0, best: 0, played: 0, won: 0 };
-  const read = kept(PLAY_KEY);
   const saved = { ...blank };
-  if (read && typeof read === "object") {
+  function take(read) {
+    Object.assign(saved, blank, { guesses: [] });
+    if (!read || typeof read !== "object") return;
     for (const k of Object.keys(blank)) if (k !== "guesses" && Number.isInteger(read[k]) && read[k] >= 0) saved[k] = read[k];
     if (Array.isArray(read.guesses)) saved.guesses = read.guesses.filter((id) => byId.has(id)).slice(0, TRIES);
   }
+  take(kept(PLAY_KEY));
   let game = null; // { day (0 for a practice round), answer, guesses }
   let pending = null; // the country tapped on the globe, waiting for "Guess"
   const solved = () => game.guesses.includes(game.answer);
@@ -125,6 +128,7 @@ window.createPlay = (app) => {
         }
       }
       keep(PLAY_KEY, saved);
+      app.account.notePlay();
       dot();
     }
     app.paint();
@@ -213,7 +217,8 @@ window.createPlay = (app) => {
         guessRows());
       if (today) kids.push(
         h("dl", { class: "record" }, [["Played", saved.played], ["Found", saved.won], ["Run", run], ["Best run", saved.best]].map(([k, v]) => h("div", null, h("dt", { text: k }), h("dd", { text: String(v) })))),
-        h("p", { class: "note", text: `Next country in ${untilNext()}.` }));
+        h("p", { class: "note", text: `Next country in ${untilNext()}.` }),
+        app.account.footnote("play"));
       else kids.push(h("p", { class: "note", text: "Practice rounds don't count towards your run." }));
     } else {
       const shown = clues().slice(0, game.guesses.length + 1);
@@ -260,21 +265,24 @@ window.createPlay = (app) => {
       ...picker("been-find", "Add a country or tap the map", (id) => { const c = byId.get(id); app.fly(c, 4); flip(c); if (matchMedia("(pointer: fine)").matches) panel.querySelector("#been-find")?.focus(); }, visited),
       h("ul", { class: "parts" }, parts.map(([r, done, all]) => h("li", null,
         h("button", { type: "button", title: `Turn the globe to ${r}`, onclick: () => app.globe.flyTo(app.REGIONS[r]) }, h("span", { text: r }), bar(done, all), h("b", { text: `${done}/${all}` }))))),
+      app.account.footnote("been"),
       list.length > 0 && h("div", { class: "play-actions" }, share),
       list.length > 0 && h("p", { class: "tags been-tags" }, list.map((c) => h("button", { type: "button", class: "tag", title: `Open ${c.name}`, onclick: () => app.select(c.id) }, `${c.flag} ${c.name}`))),
-      h("p", { class: "note", text: `Kept in this browser only.${list.length ? " Share my map also makes a link that opens this list on another phone or computer: send it to yourself to keep a copy." : ""}` }),
+      !app.account.signedIn && h("p", { class: "note", text: `Kept in this browser only.${list.length ? " Share my map also makes a link that opens this list on another phone or computer: send it to yourself to keep a copy." : ""}` }),
     ].filter(Boolean));
   }
 
   // ---------- the two pages, as app.js sees them ----------
 
   function show() {
+    if (state.view === "account") return app.account.render();
     if (state.view === "play") { if (!game || (game.day && game.day !== dayOf())) daily(); renderPlay(); }
     else renderBeen();
     // On a phone the sheet rests just tall enough for what is on it
     app.fit([...panel.children].at(-1));
   }
   function pick(c) {
+    if (state.view === "account") return app.select(c.id);
     if (state.view === "been") return flip(c);
     if (over() || game.guesses.includes(c.id)) return;
     pending = c.id;
@@ -283,12 +291,12 @@ window.createPlay = (app) => {
   }
   function fill(c) {
     const whole = byId.get(c.within) || c;
-    if (state.view === "been") return app.been.has(c.id) || app.been.has(c.within) || (whole === c && visited(c) && !c.parts.length) ? "selected" : "land";
+    if (state.view !== "play") return app.been.has(c.id) || app.been.has(c.within) || (whole === c && visited(c) && !c.parts.length) ? "selected" : "land";
     if (over() && whole.id === game.answer) return "s100";
     if (whole.id === pending) return "selected";
     return game.guesses.includes(whole.id) ? `s${warmth(whole.id)}` : "land";
   }
-  const tipGo = (c) => (state.view === "been" ? (visited(c) ? "Untick" : "I've been here") : over() ? "" : game.guesses.includes(c.id) ? "Already guessed" : "Guess this");
+  const tipGo = (c) => (state.view === "account" ? "See the scores" : state.view === "been" ? (visited(c) ? "Untick" : "I've been here") : over() ? "" : game.guesses.includes(c.id) ? "Already guessed" : "Guess this");
 
   // ---------- the menu ----------
 
@@ -305,7 +313,8 @@ window.createPlay = (app) => {
       item("📍", "Mystery country", playedToday() ? `Played today${run ? ` · 🔥 ${count(run, "day")}` : ""}` : run ? `🔥 ${count(run, "day")}. Keep it going` : "A new one every day", () => { game = null; app.open("play"); }, state.view === "play"),
       item("✅", "Where I've been", been ? `${count(been, "country or territory", "countries and territories")}` : "Tick them off on the map", () => app.open("been"), state.view === "been"),
       item("📅", "Where to go by month", "The best places for each one", "where-to-go/"),
-      item("🧳", "Trip plans", "We plan it, day by day", "plan/"));
+      item("🧳", "Trip plans", "We plan it, day by day", "plan/"),
+      ...[app.account.menu()].filter(Boolean).map(([mark, title, text]) => item(mark, title, text, () => app.open("account"), state.view === "account")));
   }
   menuBtn.addEventListener("click", () => { fillMenu(); menu.showModal(); menuBtn.setAttribute("aria-expanded", "true"); });
   menu.addEventListener("close", () => menuBtn.setAttribute("aria-expanded", "false"));
@@ -317,7 +326,11 @@ window.createPlay = (app) => {
   document.addEventListener("visibilitychange", () => { if (document.hidden) return; dot(); if (state.view === "play" && game?.day && game.day !== dayOf()) { daily(); app.paint(); show(); } });
 
   return {
-    render: show, pick, fill, tipGo,
+    render: show, pick, fill, tipGo, dot,
+    // For the account: the record as kept, a newer one from it, and how many countries are ticked
+    record: () => ({ ...saved, guesses: [...saved.guesses] }),
+    replace(theirs) { take(theirs); keep(PLAY_KEY, saved); if (game?.day) { const was = pending; daily(); pending = was; } },
+    countBeen: () => beenList().length,
     // Called before a page is painted, so today's game is there to colour the map
     ready() { if (state.view === "play" && (!game || (game.day && game.day !== dayOf()))) daily(); pending = null; },
     offer(ids) { offered = ids.filter((id) => byId.has(id) && !app.hasBeen(id)); },
