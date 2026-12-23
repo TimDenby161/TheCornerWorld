@@ -14,7 +14,7 @@ routes = [{ pattern = "thecornerworld.com/api/*", zone_name = "thecornerworld.co
 # GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are secrets, set in Cloudflare and never written here.
 [vars]
 ORIGIN = "https://thecornerworld.com"
-ACCOUNTS_LIVE = "no"
+ACCOUNTS_LIVE = "yes"
 
 # Held in the European Union (made 2026-12-23 with --jurisdiction eu)
 [[d1_databases]]

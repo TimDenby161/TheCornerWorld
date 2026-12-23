@@ -25,7 +25,17 @@ window.createAccount = (app) => {
     if (!link.play) app.play.replace(theirs.play);
     return before !== JSON.stringify([[...app.been].sort(), app.play.record()]);
   }
+  // The button in the top bar: "Sign in", or a figure once signed in. Not there where accounts aren't
+  const button = document.querySelector("#account-btn");
+  button.addEventListener("click", () => app.open("account"));
+  function showButton() {
+    button.hidden = !me.signedIn && !offered();
+    button.classList.toggle("in", me.signedIn);
+    button.setAttribute("aria-label", me.signedIn ? "Your account" : "Sign in");
+    button.title = me.signedIn ? "Your account" : "";
+  }
   function redraw(changed) {
+    showButton();
     if (changed) { app.paint(); app.play.dot(); }
     // Not under someone part-way through typing a country
     if (state.view ? !(panel.contains(document.activeElement) && document.activeElement.value) : changed && !state.selected) app.render();
@@ -81,7 +91,7 @@ window.createAccount = (app) => {
     // Signed out, this browser is cleared, so the next person to use it starts afresh
     if (path === "signout") { app.replaceBeen(new Set()); app.play.replace({}); }
     said = path === "signout" ? "Signed out. Your places and scores are safe in your account." : "Your account and everything in it are deleted. What you ticked and played is still in this browser.";
-    app.paint(); app.play.dot(); app.render();
+    showButton(); app.paint(); app.play.dot(); app.render();
   }
 
   const googleButton = (to) => h("a", { class: "google", href: `api/auth/google?to=${to}` }, h("img", { src: "assets/google-g.svg", alt: "", width: "18", height: "18" }), "Sign in with Google");
