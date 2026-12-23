@@ -20,7 +20,7 @@ const CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 's
 const base = /^https:\/\//.test(site.url || "") ? site.url.replace(/\/*$/, "/") : "";
 const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
 // `up` is the way back to docs/ from the page; `path` is the page's place under it
-function page({ up, path, title, description, index, body, footer, script }) {
+function page({ up, path, title, description, index, body, footer, refresh }) {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -28,7 +28,7 @@ function page({ up, path, title, description, index, body, footer, script }) {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="${CSP}">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title>${esc(title)}</title>
+${refresh ? `<meta http-equiv="refresh" content="0; url=${esc(refresh)}">\n` : ""}<title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 ${index ? "" : `<meta name="robots" content="noindex">\n`}${base ? `<link rel="canonical" href="${esc(base + path)}">\n<meta property="og:url" content="${esc(base + path)}">\n` : ""}<meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
@@ -51,10 +51,10 @@ ${base ? `<meta property="og:image" content="${esc(base)}assets/share.png">\n<me
 <main>
 ${body}
 <p class="credits">Country facts: mledoze/countries (${ODBL}). Airports: OurAirports.</p>
-${footer === "short" ? `<p class="credits"><a href="${up}places/">All places</a> · <a href="${up}where-to-go/">Where to go by month</a> · <a href="${up}privacy/">Privacy</a> · <a href="${up}terms/">Terms</a>${emailFoot}</p>` : legal(up)}
+${footer === "short" ? `<p class="credits"><a href="${up}places/">All places</a> · <a href="${up}privacy/">Privacy</a> · <a href="${up}terms/">Terms</a>${emailFoot}</p>` : legal(up)}
 <p class="credits">Also from The Corner: <a href="https://thecornerfc.com/">The Corner FC</a> (football ranks and predictions) · <a href="https://thecornertt.pages.dev/">The Corner TT</a> (table tennis ranking points)</p>
 </main>
-<script src="${up}assets/menu.js"></script>${script ? `\n<script src="${up}assets/${script}"></script>` : ""}
+<script src="${up}assets/menu.js"></script>
 </body>
 </html>
 `;
@@ -290,7 +290,7 @@ function placePage(c) {
   const advice = c.advice ?? parent?.advice;
   const warningBox = f.warning ? `<div class="warning" role="note"><p class="warning-title">⚠ ${esc(f.warning.title)}</p><p>${esc(f.warning.text)}${f.normalSafety != null ? ` Safety is scored ${f.parts[SAFETY]} while it lasts (${f.normalSafety} normally).` : ""}</p>${advice != null ? `<p><a href="https://www.gov.uk/foreign-travel-advice/${esc(advice)}" target="_blank" rel="noopener">Read the UK government's travel advice</a> before you book.</p>` : ""}</div>` : "";
   const weatherRows = (f.w?.m || []).map((m, i) =>
-    `<tr${m[3] === "G" ? ' class="on"' : ""}><th scope="row"><a href="../../where-to-go/${MONTH_NAMES[i].toLowerCase()}/">${MONTH_NAMES[i]}</a></th><td>${m[0]}°</td><td>${m[1]}°</td><td>${m[2]} mm</td><td>${RATING[m[3]] || ""}</td></tr>`).join("\n");
+    `<tr${m[3] === "G" ? ' class="on"' : ""}><th scope="row">${MONTH_NAMES[i]}</th><td>${m[0]}°</td><td>${m[1]}°</td><td>${m[2]} mm</td><td>${RATING[m[3]] || ""}</td></tr>`).join("\n");
   const areas = places.filter((p) => p.within === c.id);
   const greatFor = ratings.categories.filter((_, i) => f.parts[i] >= GREAT).concat(ratings.interests.filter((_, i) => f.likes[i] >= GREAT));
   const where = c.town || c.capital;
@@ -406,179 +406,20 @@ for (const c of places) {
 }
 console.log(`${places.length} place pages written`);
 
-// ---------- Where to go in each month (docs/where-to-go/<month>/) ----------
-// One page a month for searches like "where to go in January for sun": the best-scoring places whose weather
-// that month is Great (as the When filter on the globe), then groups (hot beaches, short- and long-haul from
-// the UK, cheap, culture, seasons), each linking to the place's page and to the globe filtered for that month.
-// Every figure comes from the data files: the weather month (high, rain), Budget friendly (cost once there) and
-// the overall score before flights, as on the place pages. Places under a warning are left out.
-const HOT = 27; // as in assets/app.js: "Hot" means an average high of 27 °C or more
-const WARM = 24; // a "winter sun" page leads with places this warm or warmer
-const SHORT_HAUL = 4000; // km from London: short-haul from the UK
-// Where flights go in big countries (as HUBS in assets/app.js); other places use their middle
-const HUBS = { RUS: [55.8, 37.6], CAN: [43.7, -79.4], AUS: [-33.9, 151.2], CHN: [31.2, 121.5], BRA: [-23.5, -46.6], USA: [40.7, -74],
-  CHL: [-33.4, -70.7], ARG: [-34.6, -58.4], NOR: [59.9, 10.8], SWE: [59.3, 18.1], FIN: [60.2, 24.9], IDN: [-8.4, 115.2], KAZ: [43.2, 76.9],
-  EGY: [30, 31.2], ZAF: [-33.9, 18.4], NZL: [-36.8, 174.8] };
-const LONDON = [51.5, -0.1];
-function kmFromLondon(c) {
-  const [lat, lng] = !c.within && HUBS[c.id] ? HUBS[c.id] : [c.lat, c.lng], r = Math.PI / 180;
-  const a = Math.sin((lat - LONDON[0]) * r / 2) ** 2 + Math.cos(lat * r) * Math.cos(LONDON[0] * r) * Math.sin((lng - LONDON[1]) * r / 2) ** 2;
-  return Math.round(2 * 6371 * Math.asin(Math.sqrt(a)));
-}
-const BUDGET = ratings.categories.indexOf("Budget friendly");
-const interest = (name) => ratings.interests.indexOf(name);
-const monthSlug = (i) => MONTH_NAMES[i].toLowerCase();
-const monthWord = (i) => MONTHS[i].toLowerCase(); // the globe's #when=jan
-const fullName = (c) => { const parent = c.within && byId.get(c.within)?.name; return parent && !c.name.includes(parent) ? `${c.name}, ${parent}` : c.name; };
-const placeFacts1 = new Map(places.map((c) => [c.id, placeFacts(c)]));
-const km = new Map(places.map((c) => [c.id, kmFromLondon(c)]));
-const byScore = (a, b) => placeFacts1.get(b.id).overall - placeFacts1.get(a.id).overall || a.name.localeCompare(b.name);
-
-function monthData(i) {
-  const m = i + 1;
-  const ok = places.filter((c) => !placeFacts1.get(c.id).warning && placeFacts1.get(c.id).w?.m);
-  const great = ok.filter((c) => placeFacts1.get(c.id).w.m[i][3] === "G").sort(byScore);
-  const like = (name) => (c) => placeFacts1.get(c.id).likes[interest(name)] >= GREAT;
-  const high = (c) => placeFacts1.get(c.id).w.m[i][0];
-  const seasonal = ok.map((c) => {
-    const f = placeFacts1.get(c.id), on = [];
-    for (const [what, months] of Object.entries(f.w.s || {})) if (months.includes(m)) on.push(what);
-    if (interest("Skiing") >= 0 && f.likes[interest("Skiing")] >= GREAT && (c.lat < 0 ? SKI_SOUTH : SKI_NORTH).includes(m)) on.push("Skiing");
-    return [c, on];
-  }).filter(([, on]) => on.length).sort(([a], [b]) => byScore(a, b));
-  const w = monthWord(i);
-  return {
-    great,
-    groups: [
-      { key: "beach", title: `Hot beaches in ${MONTH_NAMES[i]}`, intro: `Beaches scored ${GREAT} or more, great weather and average highs of ${HOT}° or more.`,
-        list: great.filter((c) => like("Beaches")(c) && high(c) >= HOT), globe: `when=${w}&for=beaches,hot`, globeText: "hot beaches" },
-      { key: "short", title: "Short-haul from the UK", intro: `Great weather in ${MONTH_NAMES[i]}, within ${SHORT_HAUL.toLocaleString("en-GB")} km of London.`,
-        list: great.filter((c) => km.get(c.id) <= SHORT_HAUL), globe: `when=${w}&where=europe`, globeText: "Europe" },
-      { key: "long", title: "Long-haul", intro: `Great weather in ${MONTH_NAMES[i]}, more than ${SHORT_HAUL.toLocaleString("en-GB")} km from London.`,
-        list: great.filter((c) => km.get(c.id) > SHORT_HAUL), globe: `when=${w}`, globeText: "everywhere" },
-      { key: "cheap", title: `Cheap places to go in ${MONTH_NAMES[i]}`, intro: `Budget friendly scored ${GREAT} or more (the cost once you're there), with great weather.`,
-        list: great.filter((c) => placeFacts1.get(c.id).parts[BUDGET] >= GREAT), globe: `when=${w}&for=budget`, globeText: "budget places" },
-      { key: "culture", title: "Culture and cities", intro: `Culture scored ${GREAT} or more, with great weather.`,
-        list: great.filter(like("Culture")), globe: `when=${w}&for=culture`, globeText: "culture" },
-    ],
-    seasonal,
-  };
-}
-
-// The things a visitor can narrow a month by (assets/months.js), as [word in the address, label]. The words beach,
-// short, long, cheap, culture and seasons were section names on the old pages, so old links still land right.
-const PICKS = [["beach", "🏖️ Hot beaches"], ["hot", `☀️ Hot, ${HOT}°+`], ["short", "✈️ Short-haul"], ["long", "🌏 Long-haul"], ["cheap", "💷 Cheap"],
-  ["culture", "🏛️ Culture"], ["food", "🍜 Food"], ["family", "🧸 Family"], ["hiking", "🥾 Hiking"], ["wildlife", "🐾 Wildlife"], ["nightlife", "🎶 Nightlife"], ["seasons", "❄️ Snow & northern lights"]];
-// Rough hours in the air from London: a jet's average speed over the distance, plus getting up and down. To the
-// nearest half hour under 5 hours, and the nearest hour beyond
-function flightTime(c) {
-  const h = km.get(c.id) / 850 + 0.6;
-  return h < 5 ? Math.max(1, Math.round(h * 2) / 2) : Math.round(h);
-}
-
-// The first few of a list, one from each country, so Vietnam doesn't take every place
-function mixed(list, n) {
-  const seen = new Set();
-  return list.filter((c) => { const of = c.within || c.id; return !seen.has(of) && seen.add(of); }).slice(0, n);
-}
-
-function monthPage(i) {
-  const name = MONTH_NAMES[i], w = monthWord(i), d = monthData(i), up = "../../";
-  const weatherOf1 = (c) => placeFacts1.get(c.id).w.m[i];
-  const link = (c) => `<a href="${up}places/${esc(slugOf.get(c.id))}/">${esc(fullName(c))}</a>`;
-  // A "winter sun" page (Dec to Mar) leads with warm places only: highs of WARM° or more, best score first
-  const winter = [11, 0, 1, 2].includes(i);
-  const warm = d.great.filter((c) => weatherOf1(c)[0] >= WARM);
-  const top = mixed(winter && warm.length >= 3 ? warm : d.great, 3);
-  const isGreat = new Set(d.great.map((c) => c.id)), season = new Map(d.seasonal.map(([c, on]) => [c.id, on]));
-  const inGroup = new Map(d.groups.map((g) => [g.key, new Set(g.list.map((c) => c.id))]));
-  const scoreIn = (c, what) => { const f = placeFacts1.get(c.id), at = ratings.categories.indexOf(what); return at >= 0 ? f.parts[at] : f.likes[interest(what)]; };
-  const wordsFor = (c) => [
-    isGreat.has(c.id) && "great", weatherOf1(c)[0] >= HOT && "hot", km.get(c.id) <= SHORT_HAUL ? "short" : "long",
-    ...["beach", "cheap", "culture"].map((key) => inGroup.get(key).has(c.id) && key),
-    ...[["food", "Food"], ["family", "Family friendly"], ["hiking", "Hiking"], ["wildlife", "Wildlife"], ["nightlife", "Nightlife"]].map(([key, what]) => scoreIn(c, what) >= GREAT && key),
-    season.has(c.id) && "seasons",
-  ].filter(Boolean);
-  const all = [...d.great, ...d.seasonal.map(([c]) => c).filter((c) => !isGreat.has(c.id))];
-  const words = new Map(all.map((c) => [c.id, wordsFor(c)]));
-  const row = (c) => {
-    const f = placeFacts1.get(c.id), [hi, , rain] = weatherOf1(c), hours = flightTime(c);
-    // What it's best at: its three highest scores of 8 or more, and what's in season first
-    const best = [...ratings.categories.map((what, j) => [what, f.parts[j]]), ...ratings.interests.map((what, j) => [what, f.likes[j]])]
-      .filter(([what, v]) => v >= GREAT && what !== "Safety" && what !== "Skiing").sort((a, b) => b[1] - a[1]).map(([what]) => what);
-    const good = [...(season.get(c.id) || []), ...best].slice(0, 3);
-    return `<li data-for="${words.get(c.id).join(" ")}" data-score="${f.overall}" data-high="${hi}" data-km="${km.get(c.id)}" data-budget="${f.parts[BUDGET]}"><a class="month-place" href="${up}places/${esc(slugOf.get(c.id))}/"><span class="flag" aria-hidden="true">${esc(c.flag || "")}</span><span><b>${esc(fullName(c))}</b><small>${hi}° · ${rain} mm rain · ${hours} h flight</small>${good.length ? `<small>${esc(good.join(", "))}</small>` : ""}</span><span class="month-score"><span class="sr-only">Score </span>${f.overall.toFixed(1)}</span></a></li>`;
-  };
-  const picks = PICKS.filter(([key]) => all.some((c) => words.get(c.id).includes(key) && (key === "seasons" || isGreat.has(c.id))));
-  const strip = `<nav class="month-strip" aria-label="Months">${MONTH_NAMES.map((n, j) => `<a href="../${monthSlug(j)}/"${j === i ? ' aria-current="page"' : ""} aria-label="${n}">${MONTHS[j]}</a>`).join("")}</nav>`;
-  const answer = top.length
-    ? `${d.great.length} places have great weather. ${winter && warm.length >= 3 ? "For sun" : "The top"}: ${top.slice(0, 3).map((c) => `${link(c)} (${weatherOf1(c)[0]}°)`).join(", ")}.`
-    : `No place has great weather in ${esc(name)}.`;
-  const short = d.groups.filter((g) => g.list.length >= 3);
-  const PHRASE = { beach: "hot beaches", short: "short-haul", long: "long-haul", cheap: "cheap places", culture: "culture" };
-  const body = `
-${strip}
-<h1>Where to go in ${esc(name)}</h1>
-<p class="lede">${answer}</p>
-<div id="month-tools" hidden>
-<div class="month-picks" role="group" aria-label="What are you after?">
-<button type="button" class="chip" data-pick="all" aria-pressed="true">All</button>
-${picks.map(([key, label]) => `<button type="button" class="chip" data-pick="${key}" aria-pressed="false">${esc(label)}</button>`).join("\n")}
-</div>
-<div class="month-line"><p id="month-count" role="status"></p>
-<select id="month-sort" aria-label="Sort by"><option value="score">Best score</option><option value="warm">Warmest</option><option value="near">Shortest flight</option><option value="cheap">Cheapest once there</option></select></div>
-</div>
-<ol class="month-list" id="month-list">
-${all.map(row).join("\n")}
-</ol>
-<button type="button" class="small month-more" id="month-more" hidden>Show all</button>
-<p><a class="primary cta" href="${up}#when=${w}">See ${esc(name)} on the globe</a></p>
-${short.map((g) => `<h2 class="section">${esc(g.title.includes(name) ? g.title : `${g.title} in ${name}`)}</h2>
-<p class="note">${mixed(g.list, 5).map((c) => `${link(c)} (${weatherOf1(c)[0]}°)`).join(", ")}</p>`).join("\n")}
-${emailLine}
-<h2 class="section">Want it planned for you?</h2>
-<p class="note">Found somewhere for ${esc(name)}? A trip page has every day hour by hour, every journey timed and every cost added up. <a href="${up}plan/">See what you get</a>.</p>
-<h2 class="section">How these are picked</h2>
-<p class="note">Weather is the average for ${esc(name)} from NASA POWER's daily readings, 2015 to 2024, at the town visitors stay in; great means highs of 17 to 33° and not too wet. The temperature is the average daily high and the rain is the month's total. Flight times are rough: a straight flight from London with no stops. Short-haul means within ${SHORT_HAUL.toLocaleString("en-GB")} km of London. The other filters use our scores of ${GREAT} or more. Cheap means cheap once you're there: it leaves out the flights, and so does the score out of 10. Snow &amp; northern lights shows places where that season is on, whatever the weather. Places under a travel warning are left out. <a href="${up}scores/">How the scores work</a>.</p>
-<p class="credits">Weather: NASA POWER daily readings, 2015 to 2024. Scores: The Corner World.</p>`;
-  const title = `Where to go in ${name} for ${winter ? "winter sun" : "sun"}: best places, weather and costs | ${NAME}`;
-  const kinds = short.map((g) => PHRASE[g.key]);
-  const description = top.length
-    ? `Where to go in ${name} from the UK: ${top.slice(0, 3).map((c) => `${fullName(c)} (${weatherOf1(c)[0]}°)`).join(", ")} top our scores with great weather. ${kinds.length ? `${kinds.slice(0, -1).join(", ")}${kinds.length > 1 ? " and " : ""}${kinds[kinds.length - 1]}`.replace(/^./, (ch) => ch.toUpperCase()) + ", with real figures." : ""}`
-    : `Where to go in ${name}: the weather and scores for every place we cover.`;
-  return page({ up, path: `where-to-go/${monthSlug(i)}/`, index: true, body, footer: "short", title, description, script: "months.js" });
-}
-
-function monthsIndex() {
-  const body = `
-<h1>Where to go, month by month</h1>
-<p class="lede">Pick a month to see the best places, then narrow it by beaches, flight time, cost and more.</p>
-<ul class="month-grid">${MONTH_NAMES.map((n, i) => {
-    // The same lead as the month's own page: warm places in winter
-    const { great } = monthData(i), warm = great.filter((c) => placeFacts1.get(c.id).w.m[i][0] >= WARM);
-    const top = mixed([11, 0, 1, 2].includes(i) && warm.length >= 3 ? warm : great, 3);
-    return `<li><a class="month-card" href="${monthSlug(i)}/" data-month="${i}"><h2>${n}</h2>${top.map((c) => `<p><span>${esc(c.flag || "")} ${esc(c.name)}</span>${placeFacts1.get(c.id).w.m[i][0]}°</p>`).join("")}</a></li>`;
-  }).join("\n")}</ul>
-${emailLine}
-<p class="note">Want it planned for you? <a href="../plan/">See what a trip page gives you</a>.</p>`;
-  return page({ up: "../", path: "where-to-go/", index: true, body, footer: "short", script: "months.js",
-    title: `Where to go in each month: best places, weather and costs | ${NAME}`,
-    description: "Where to go in every month of the year from the UK: the best-scoring places with great weather, hot beaches, short-haul sun and cheap trips, from 10 years of weather." });
-}
-
+// ---------- The old Where to go by month pages ----------
+// Taken off the site 2026-12-23 (owner: not working as it needs to yet). Google and old posts still link to them, so each
+// address goes on to the globe with that month picked. The full pages are in git history at f328f65.
 rmSync(new URL("where-to-go/", out), { recursive: true, force: true });
-mkdirSync(new URL("where-to-go/", out), { recursive: true });
-writeFileSync(new URL("where-to-go/index.html", out), monthsIndex());
-for (let i = 0; i < 12; i++) {
-  mkdirSync(new URL(`where-to-go/${monthSlug(i)}/`, out), { recursive: true });
-  writeFileSync(new URL(`where-to-go/${monthSlug(i)}/index.html`, out), monthPage(i));
+for (const [folder, up, to, what] of [["", "../", "", "the globe"], ...MONTH_NAMES.map((n, i) => [`${n.toLowerCase()}/`, "../../", `#when=${MONTHS[i].toLowerCase()}`, `${n} on the globe`])]) {
+  mkdirSync(new URL(`where-to-go/${folder}`, out), { recursive: true });
+  writeFileSync(new URL(`where-to-go/${folder}index.html`, out), page({ up, path: `where-to-go/${folder}`, index: false, footer: "short", refresh: up + to,
+    title: `Where to go | ${NAME}`, description: "See where to go in each month on the globe.",
+    body: `<h1>Where to go</h1>\n<p class="lede">This page has moved to the globe.</p>\n<p><a class="primary cta" href="${up}${to}">See ${what}</a></p>` }));
 }
-console.log("12 month pages written");
 
 // The sitemap needs full addresses, so it waits for `url` in site.json
 if (base) {
-  const urls = ["", "samples/", "plan/", "privacy/", "terms/", "scores/", "places/", ...places.map((c) => `places/${slugOf.get(c.id)}/`),
-    "where-to-go/", ...MONTH_NAMES.map((_, i) => `where-to-go/${monthSlug(i)}/`)];
+  const urls = ["", "samples/", "plan/", "privacy/", "terms/", "scores/", "places/", ...places.map((c) => `places/${slugOf.get(c.id)}/`)];
   writeFileSync(new URL("sitemap.xml", out), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `<url><loc>${esc(base + u)}</loc></url>`).join("\n")}

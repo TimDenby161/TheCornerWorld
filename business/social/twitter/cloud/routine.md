@@ -6,10 +6,13 @@ The routine's own prompt only points here. Edit this file to change what it does
 showed about 50 posts in a week, 31 followers, 0 replies and 0 likes: posting more doesn't grow an account this small.
 - **Slots: 3 a day, at 08:00 (the mystery country, below), 12:30 and 19:30 UK.** Trim: each run, delete any queued post not at
   those times (or a 17:00 mystery country post) or past 3 in a UK day.
+- **One extra post, Thu 24 Dec at 17:00** (owner, 2026-12-23): the "Where I've been" map. Keep it when trimming; that day has 4 posts.
+  In any run before then, if `recent 2` doesn't show it, run `buffer_post.py post business/social/twitter/cloud/once/been.json --dry-run`,
+  then for real. Use its words and picture exactly as they are. It is as well as the mystery country post, never in place of it.
 - **The account now shows Tim's face ("Tim | TheCorner World").** Write as Tim, first person, like a friend who has been
   there: an opinion, a place he'd pick and why, one question people want to answer ("Where would you go in February?").
   Fewer bare top-10 lists; at most one a day.
-- **Links:** the mystery country post always carries its link. Of the other two, at most one a day does.
+- **Links:** the mystery country post always carries its link, and so does the extra post above. Of the other two, at most one a day does.
 - **The mystery country, every day at 08:00** (owner, 2026-12-23: "set up the daily X post"). The site's daily game, thecornerworld.com/#play.
   1. In the 06:00 run, **before the other posts**: `node business/social/twitter/cloud/mystery.mjs <working folder>/mystery.json`.
      It writes today's post, ready for 08:00, using the game's own code. **Use its words exactly**: it never gives today's answer away. Don't work the

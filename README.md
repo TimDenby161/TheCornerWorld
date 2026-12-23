@@ -66,7 +66,7 @@ Below the heading on the map page are the filters, then every scored country (no
 
 **The menu** (`docs/assets/menu.js` and `menu.css`) is on every page but a client's, top left, and stays there as the page scrolls. It is the site's only navigation, and its items are one list (`ITEMS`), so a new page is added there once. The map page opens the game, Where I've been and the account in place (`cornerMenu.use` in `play.js`). Every other page also has "Back to the globe" at the top right. An orange dot on the button means today's mystery country hasn't been played. The sample trips load `menu.css` without `styles.css`, so it brings its own colours.
 
-**Where to go by month** (`docs/where-to-go/`, `monthPage` in `scripts/build-pages.mjs`; `docs/assets/months.js`). Each month's page lists every place with great weather, plus places whose snow or northern lights season is on. The buttons narrow the list and can be combined, and the choice stays in the address (`#beach,cheap`), so it can be linked to: `beach`, `hot`, `short`, `long`, `cheap`, `culture`, `food`, `family`, `hiking`, `wildlife`, `nightlife`, `seasons`. Flight times are rough: the straight distance from London at 850 km/h plus 0.6 hours.
+**Where to go by month** was taken off the site on 2026-12-23. Its old addresses (`docs/where-to-go/`) go on to the globe with that month picked, and the pages are in git history at f328f65.
 
 **The mystery country and Where I've been** (`docs/assets/play.js`):
 

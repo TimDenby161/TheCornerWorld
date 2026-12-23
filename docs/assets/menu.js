@@ -28,7 +28,6 @@ function beenText() {
 
 const ITEMS = [
   { id: "globe", mark: "🌍", title: "The globe", text: () => "Every place, scored", to: "" },
-  { id: "months", mark: "📅", title: "Where to go by month", text: () => "The best places for each one", to: "where-to-go/" },
   { id: "play", mark: "📍", title: "Mystery country", text: gameText, to: "#play" },
   { id: "been", mark: "✅", title: "Where I've been", text: beenText, to: "#been" },
   { id: "samples", mark: "🗓️", title: "Sample trips", text: () => "Open one and try it", to: "samples/" },

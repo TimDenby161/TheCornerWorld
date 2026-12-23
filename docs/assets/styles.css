@@ -256,8 +256,6 @@ button.tag:hover { color: var(--text-primary); }
 .place-table thead th { color: var(--text-muted); font-weight: 600; font-size: 12px; }
 .place-table tbody th { font-weight: 500; }
 .table-wrap { overflow-x: auto; }
-.month-table td { white-space: nowrap; }
-@media (max-width: 480px) { .month-table th, .month-table td { padding: 7px 4px; } }
 .place-table tr.on td:last-child { color: var(--aqua); font-weight: 600; }
 .page .tags a.tag { text-decoration: none; display: inline-block; }
 .page .tags a.tag:hover { color: var(--text-primary); }
@@ -270,34 +268,3 @@ button.tag:hover { color: var(--text-primary); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .checked { color: #3cc08e; } }
 :root[data-theme="dark"] .checked { color: #3cc08e; }
 .checked-line { display: flex; align-items: center; gap: 8px; margin: 4px 0 10px; font-size: 13px; color: var(--text-secondary); }
-
-/* Where to go by month (docs/where-to-go/, written by scripts/build-pages.mjs; assets/months.js) */
-.month-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
-.month-card { display: block; height: 100%; padding: 12px 14px; border: 1px solid var(--border); border-radius: 16px; background: var(--page-plane); color: inherit; text-decoration: none; }
-.month-card:hover { border-color: var(--blue); }
-.month-card h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin: 0 0 6px; font-size: 17px; }
-.month-now { padding: 1px 8px; border-radius: 999px; background: var(--blue-btn); color: #fff; font-size: 11px; font-weight: 700; white-space: nowrap; }
-.month-card p { display: flex; gap: 6px; margin: 2px 0 0; font-size: 13px; color: var(--text-secondary); }
-@media (max-width: 480px) { .month-card { padding: 11px 11px; } .month-card p { gap: 4px; font-size: 12.5px; } }
-.month-card p span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.month-strip { position: relative; display: flex; gap: 6px; margin: 0 -16px 18px; padding: 2px 16px; overflow-x: auto; scrollbar-width: none; }
-.month-strip::-webkit-scrollbar { display: none; }
-.month-strip a { flex: 1 0 auto; padding: 8px 12px; border-radius: 999px; background: var(--chip-bg); color: var(--text-secondary); font-size: 14px; font-weight: 600; text-align: center; text-decoration: none; }
-.month-strip a:hover { color: var(--text-primary); }
-.month-strip a[aria-current] { background: var(--text-primary); color: var(--surface-1); }
-.month-picks { display: flex; flex-wrap: wrap; gap: 6px; }
-.month-picks .chip { min-height: 36px; padding: 6px 13px; font-size: 14px; }
-.month-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 0 6px; font-size: 14px; }
-.month-line p { margin: 0; font-weight: 600; }
-.month-line select { width: auto; height: 36px; font-size: 14px; }
-@media (max-width: 480px) { .month-picks .chip { min-height: 34px; padding: 5px 10px; font-size: 13px; } }
-.month-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.month-place { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--page-plane); color: inherit; text-decoration: none; }
-.month-place:hover { border-color: var(--blue); }
-.month-place .flag { margin: 0; font-size: 26px; line-height: 1; }
-.month-place > span:nth-child(2) { flex: 1; min-width: 0; }
-.month-place b { display: block; font-size: 16px; }
-.month-place small { display: block; font-size: 13px; color: var(--text-secondary); }
-.month-place small + small { color: var(--text-muted); }
-.month-score { flex: none; min-width: 44px; padding: 5px 8px; border-radius: 10px; background: color-mix(in srgb, #17946a 14%, transparent); font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
-.month-more { display: block; width: 100%; min-height: 44px; margin-top: 10px; }
