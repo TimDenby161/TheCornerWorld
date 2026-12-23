@@ -20,6 +20,7 @@ const REGIONS = {
 const ICONS = {
   search: "M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14zM21 21l-4.3-4.3",
   back: "M19 12H5M11 18l-6-6 6-6",
+  close: "M6 6l12 12M18 6L6 18",
   share: "M12 15V3M7 8l5-5 5 5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7",
 };
 
@@ -497,6 +498,7 @@ function buildMap(world) {
   // names once there is room for them. Where a name goes is the middle of the country's shape, which
   // takes a while to work out, so the globe asks (`at`) the first time it has room to write the name.
   const names = new Map();
+  state.features = features;
   for (const c of countries) {
     if (!c.features.length && !c.parts.length) continue;
     names.set(c.id, { text: c.name.toUpperCase(), at: () => frameOf(c), r: Math.sqrt(c.area / Math.PI) / 6371 });
@@ -1332,6 +1334,7 @@ async function start() {
     render,
     replaceBeen(places) { been = new Set([...places].filter((id) => byId.has(id))); keep(BEEN_KEY, [...been]); },
     about,
+    get features() { return state.features; },
     get play() { return play; },
     get account() { return account; },
   };

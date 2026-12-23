@@ -60,15 +60,7 @@ window.createPlay = (app) => {
   const pool = POOL.filter((id) => byId.has(id));
   const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-  // Shares through the phone's share sheet, or copies where there is none
-  function shareText(button, text, url) {
-    const said = button.textContent;
-    return async () => {
-      if (navigator.share && matchMedia("(pointer: coarse)").matches) { try { await navigator.share({ text: `${text}\n${url}` }); } catch { /* closed without sharing */ } return; }
-      try { await navigator.clipboard.writeText(`${text}\n${url}`); button.textContent = "Copied"; } catch { button.textContent = "Couldn't copy"; }
-      setTimeout(() => { button.textContent = said; }, 2000);
-    };
-  }
+  const pictures = window.createPictures(app); // assets/picture.js
   const site = () => location.origin + location.pathname;
 
   // The rows both pages share: a way back, and the title
@@ -203,7 +195,12 @@ window.createPlay = (app) => {
     if (over()) {
       const c = byId.get(game.answer);
       const share = h("button", { type: "button", class: "primary", text: "Share result" });
-      if (today) share.addEventListener("click", shareText(share, shareResult(), `${site()}#play`));
+      if (today) share.addEventListener("click", () => {
+        const number = game.day - FIRST_DAY + 1, score = `${solved() ? game.guesses.length : "X"}/${TRIES}`, colour = app.scoreScale();
+        const rows = game.guesses.map((id) => { const right = id === game.answer, { km, arrow } = hint(id); return { right, km, arrow: arrow[0], warm: warmth(id), colour: right ? "#4fd39b" : colour(warmth(id) / 10) }; });
+        pictures.open("game", { number, score, solved: solved(), rows, tries: TRIES, run },
+          { name: `mystery-country-${number}`, alt: `Mystery country number ${number}: ${score}`, words: shareResult(), url: `${site()}#play` });
+      });
       kids.push(h("div", { class: "answer", role: "status" },
         h("span", { class: "flag big", text: c.flag, "aria-hidden": "true" }),
         h("div", null,
@@ -251,9 +248,13 @@ window.createPlay = (app) => {
     const list = beenList(), share = h("button", { type: "button", class: "primary", text: "Share my map" });
     // The link carries the ticks after the #, which browsers don't send to any server
     const url = `${site()}#been=${[...app.been].join(",")}`;
-    share.addEventListener("click", shareText(share, `I've been to ${count(list.length, "country or territory", "countries and territories")}. Where have you been?`, url));
+    
     const bar = (done, all) => { const i = h("i"); i.style.width = `${done / all * 100}%`; return h("span", { class: "bar" }, i); };
     const parts = Object.keys(app.REGIONS).map((r) => { const all = wholes.filter((c) => c.region === r); return [r, all.filter(visited).length, all.length]; });
+    share.addEventListener("click", () => pictures.open("map", { list, all: wholes.length, regions: parts, visited: (c) => app.been.has(c.id) || app.been.has(c.within) || (!c.within && !c.parts.length && visited(c)) }, {
+      name: "where-ive-been", alt: `A map of the world with ${count(list.length, "place")} lit up`,
+      words: `I've been to ${count(list.length, "country or territory", "countries and territories")}. Where have you been?`, url: `${site()}#been`,
+      more: { label: "Copy my list", text: url, said: "Link copied. Opening it on another phone or computer offers to add these places." } }));
     panel.replaceChildren(...[
       ...head("Where I've been", list.length > 0 && h("span", { class: "run", text: `${Math.max(1, Math.round(list.length / wholes.length * 100))}%` })),
       offered.length > 0 && h("div", { class: "offer" },
@@ -268,7 +269,7 @@ window.createPlay = (app) => {
       app.account.footnote("been"),
       list.length > 0 && h("div", { class: "play-actions" }, share),
       list.length > 0 && h("p", { class: "tags been-tags" }, list.map((c) => h("button", { type: "button", class: "tag", title: `Open ${c.name}`, onclick: () => app.select(c.id) }, `${c.flag} ${c.name}`))),
-      !app.account.signedIn && h("p", { class: "note", text: `Kept in this browser only.${list.length ? " Share my map also makes a link that opens this list on another phone or computer: send it to yourself to keep a copy." : ""}` }),
+      !app.account.signedIn && h("p", { class: "note", text: `Kept in this browser only.${list.length ? " To move it to another phone or computer, press Share my map, then Copy my list, and open the link there." : ""}` }),
     ].filter(Boolean));
   }
 

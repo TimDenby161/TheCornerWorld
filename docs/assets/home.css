@@ -521,3 +521,13 @@ table.wx { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 
   .about-likes .chip { padding: 4px 10px; }
   .about-go { min-height: 42px; margin-bottom: 8px; }
 }
+
+/* A picture to share (assets/picture.js): the picture, then what to do with it, on one screen */
+.picture { width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: auto; padding: 14px; box-sizing: border-box; border: 0; border-radius: 24px; background: var(--sheet-solid); color: var(--text-primary); box-shadow: var(--lift-lg); }
+.picture::backdrop { background: rgba(5, 7, 11, .55); }
+.picture canvas { display: block; width: auto; max-width: 100%; height: auto; max-height: calc(100dvh - 190px); margin: 0 auto; border-radius: 16px; }
+.picture-close { position: absolute; top: 22px; right: 22px; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: rgba(5, 12, 24, .72); color: #fff; cursor: pointer; }
+.picture-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; min-height: 42px; }
+.picture-actions button { flex: 1 0 auto; min-height: 42px; justify-content: center; }
+.picture-actions .primary { flex-basis: 100%; }
+.picture .note { min-height: 20px; margin: 8px 0 0; text-align: center; overflow-wrap: anywhere; }

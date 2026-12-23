@@ -409,6 +409,7 @@ console.log(`${places.length} place pages written`);
 // ---------- What's new (docs/new/) ----------
 // Newest first. When adding one, change LATEST in docs/assets/menu.js to its date, which puts "New" back in the menu.
 const NEWS = [
+  ["2026-12-23", "Pictures to share", "Your map and your mystery country result now make a picture to send to friends. The result never gives the answer away.", "../#been", "Make your map"],
   ["2026-12-23", "Tell us about you", "Say where you fly from, what you like, your budget and whether you're taking kids. The globe then shows the places that suit you, best first. You don't need to sign in.", "../#account", "Fill it in"],
   ["2026-12-23", "Keep a map of where you've been", "Tap a country and it turns blue. It counts them up by continent, and you can share your map.", "../#been", "Start your map"],
   ["2026-12-23", "Mystery country", "A new country to find every day. Six guesses, and it tells you how far off you are and which way to go.", "../#play", "Play today's"],
