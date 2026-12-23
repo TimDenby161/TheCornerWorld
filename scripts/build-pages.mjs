@@ -20,7 +20,7 @@ const CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 's
 const base = /^https:\/\//.test(site.url || "") ? site.url.replace(/\/*$/, "/") : "";
 const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
 // `up` is the way back to docs/ from the page; `path` is the page's place under it
-function page({ up, path, title, description, index, body, footer }) {
+function page({ up, path, title, description, index, body, footer, script }) {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -40,17 +40,13 @@ ${base ? `<meta property="og:image" content="${esc(base)}assets/share.png">\n<me
 <meta name="theme-color" content="#2a78d6">
 <script src="${up}assets/theme.js"></script>
 <link rel="stylesheet" href="${up}assets/styles.css">
+<link rel="stylesheet" href="${up}assets/menu.css">
 </head>
 <body class="page">
 <header class="app-bar">
-  <p class="brand"><span class="brand-mark" aria-hidden="true"></span><span>${NAME}</span></p>
-  <nav class="tabs" aria-label="Main">
-    <span class="mode">
-      <a href="${up}" class="on">Discover</a>
-      <a href="${up}samples/">Samples</a>
-      <a href="${up}plan/">Book</a>
-    </span>
-  </nav>
+  <button type="button" class="menu-btn" id="menu-btn" aria-label="Menu" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="brand" href="${up}"><span class="brand-mark" aria-hidden="true"></span><span>${NAME}</span></a>
+  <a class="to-globe" href="${up}"><span class="long">Back to the </span>globe</a>
 </header>
 <main>
 ${body}
@@ -58,6 +54,7 @@ ${body}
 ${footer === "short" ? `<p class="credits"><a href="${up}places/">All places</a> · <a href="${up}where-to-go/">Where to go by month</a> · <a href="${up}privacy/">Privacy</a> · <a href="${up}terms/">Terms</a>${emailFoot}</p>` : legal(up)}
 <p class="credits">Also from The Corner: <a href="https://thecornerfc.com/">The Corner FC</a> (football ranks and predictions) · <a href="https://thecornertt.pages.dev/">The Corner TT</a> (table tennis ranking points)</p>
 </main>
+<script src="${up}assets/menu.js"></script>${script ? `\n<script src="${up}assets/${script}"></script>` : ""}
 </body>
 </html>
 `;
@@ -293,7 +290,7 @@ function placePage(c) {
   const advice = c.advice ?? parent?.advice;
   const warningBox = f.warning ? `<div class="warning" role="note"><p class="warning-title">⚠ ${esc(f.warning.title)}</p><p>${esc(f.warning.text)}${f.normalSafety != null ? ` Safety is scored ${f.parts[SAFETY]} while it lasts (${f.normalSafety} normally).` : ""}</p>${advice != null ? `<p><a href="https://www.gov.uk/foreign-travel-advice/${esc(advice)}" target="_blank" rel="noopener">Read the UK government's travel advice</a> before you book.</p>` : ""}</div>` : "";
   const weatherRows = (f.w?.m || []).map((m, i) =>
-    `<tr${m[3] === "G" ? ' class="on"' : ""}><th scope="row">${MONTH_NAMES[i]}</th><td>${m[0]}°</td><td>${m[1]}°</td><td>${m[2]} mm</td><td>${RATING[m[3]] || ""}</td></tr>`).join("\n");
+    `<tr${m[3] === "G" ? ' class="on"' : ""}><th scope="row"><a href="../../where-to-go/${MONTH_NAMES[i].toLowerCase()}/">${MONTH_NAMES[i]}</a></th><td>${m[0]}°</td><td>${m[1]}°</td><td>${m[2]} mm</td><td>${RATING[m[3]] || ""}</td></tr>`).join("\n");
   const areas = places.filter((p) => p.within === c.id);
   const greatFor = ratings.categories.filter((_, i) => f.parts[i] >= GREAT).concat(ratings.interests.filter((_, i) => f.likes[i] >= GREAT));
   const where = c.town || c.capital;
@@ -468,78 +465,103 @@ function monthData(i) {
   };
 }
 
+// The things a visitor can narrow a month by (assets/months.js), as [word in the address, label]. The words beach,
+// short, long, cheap, culture and seasons were section names on the old pages, so old links still land right.
+const PICKS = [["beach", "🏖️ Hot beaches"], ["hot", `☀️ Hot, ${HOT}°+`], ["short", "✈️ Short-haul"], ["long", "🌏 Long-haul"], ["cheap", "💷 Cheap"],
+  ["culture", "🏛️ Culture"], ["food", "🍜 Food"], ["family", "🧸 Family"], ["hiking", "🥾 Hiking"], ["wildlife", "🐾 Wildlife"], ["nightlife", "🎶 Nightlife"], ["seasons", "❄️ Snow & northern lights"]];
+// Rough hours in the air from London: a jet's average speed over the distance, plus getting up and down. To the
+// nearest half hour under 5 hours, and the nearest hour beyond
+function flightTime(c) {
+  const h = km.get(c.id) / 850 + 0.6;
+  return h < 5 ? Math.max(1, Math.round(h * 2) / 2) : Math.round(h);
+}
+
+// The first few of a list, one from each country, so Vietnam doesn't take every place
+function mixed(list, n) {
+  const seen = new Set();
+  return list.filter((c) => { const of = c.within || c.id; return !seen.has(of) && seen.add(of); }).slice(0, n);
+}
+
 function monthPage(i) {
   const name = MONTH_NAMES[i], w = monthWord(i), d = monthData(i), up = "../../";
   const weatherOf1 = (c) => placeFacts1.get(c.id).w.m[i];
+  const link = (c) => `<a href="${up}places/${esc(slugOf.get(c.id))}/">${esc(fullName(c))}</a>`;
   // A "winter sun" page (Dec to Mar) leads with warm places only: highs of WARM° or more, best score first
   const winter = [11, 0, 1, 2].includes(i);
   const warm = d.great.filter((c) => weatherOf1(c)[0] >= WARM);
-  const top = (winter && warm.length >= 3 ? warm : d.great).slice(0, 5);
+  const top = mixed(winter && warm.length >= 3 ? warm : d.great, 3);
+  const isGreat = new Set(d.great.map((c) => c.id)), season = new Map(d.seasonal.map(([c, on]) => [c.id, on]));
+  const inGroup = new Map(d.groups.map((g) => [g.key, new Set(g.list.map((c) => c.id))]));
+  const scoreIn = (c, what) => { const f = placeFacts1.get(c.id), at = ratings.categories.indexOf(what); return at >= 0 ? f.parts[at] : f.likes[interest(what)]; };
+  const wordsFor = (c) => [
+    isGreat.has(c.id) && "great", weatherOf1(c)[0] >= HOT && "hot", km.get(c.id) <= SHORT_HAUL ? "short" : "long",
+    ...["beach", "cheap", "culture"].map((key) => inGroup.get(key).has(c.id) && key),
+    ...[["food", "Food"], ["family", "Family friendly"], ["hiking", "Hiking"], ["wildlife", "Wildlife"], ["nightlife", "Nightlife"]].map(([key, what]) => scoreIn(c, what) >= GREAT && key),
+    season.has(c.id) && "seasons",
+  ].filter(Boolean);
+  const all = [...d.great, ...d.seasonal.map(([c]) => c).filter((c) => !isGreat.has(c.id))];
+  const words = new Map(all.map((c) => [c.id, wordsFor(c)]));
   const row = (c) => {
-    const f = placeFacts1.get(c.id), [hi, , rain] = weatherOf1(c);
-    return `<tr><th scope="row"><a href="${up}places/${esc(slugOf.get(c.id))}/">${esc(c.flag || "")} ${esc(fullName(c))}</a></th><td>${hi}°</td><td>${rain} mm</td><td>${f.parts[BUDGET]}</td><td>${f.overall.toFixed(1)}</td></tr>`;
+    const f = placeFacts1.get(c.id), [hi, , rain] = weatherOf1(c), hours = flightTime(c);
+    // What it's best at: its three highest scores of 8 or more, and what's in season first
+    const best = [...ratings.categories.map((what, j) => [what, f.parts[j]]), ...ratings.interests.map((what, j) => [what, f.likes[j]])]
+      .filter(([what, v]) => v >= GREAT && what !== "Safety" && what !== "Skiing").sort((a, b) => b[1] - a[1]).map(([what]) => what);
+    const good = [...(season.get(c.id) || []), ...best].slice(0, 3);
+    return `<li data-for="${words.get(c.id).join(" ")}" data-score="${f.overall}" data-high="${hi}" data-km="${km.get(c.id)}" data-budget="${f.parts[BUDGET]}"><a class="month-place" href="${up}places/${esc(slugOf.get(c.id))}/"><span class="flag" aria-hidden="true">${esc(c.flag || "")}</span><span><b>${esc(fullName(c))}</b><small>${hi}° · ${rain} mm rain · ${hours} h flight</small>${good.length ? `<small>${esc(good.join(", "))}</small>` : ""}</span><span class="month-score"><span class="sr-only">Score </span>${f.overall.toFixed(1)}</span></a></li>`;
   };
-  const table = (list, caption) => `<div class="table-wrap"><table class="place-table month-table"><caption>${esc(caption)}</caption>
-<thead><tr><th scope="col">Place</th><th scope="col">High</th><th scope="col">Rain</th><th scope="col" title="Budget friendly: cost once there, out of 10 (higher is cheaper)">Budget</th><th scope="col" title="Overall score out of 10, before flights">Score</th></tr></thead>
-<tbody>
-${list.map(row).join("\n")}
-</tbody></table></div>`;
-  const groups = d.groups.filter((g) => g.list.length >= 3).map((g) => `<h2 class="section" id="${g.key}">${esc(g.title)}</h2>
-<p class="note">${esc(g.intro)}</p>
-${table(g.list.slice(0, 8), `${name}: average high, rain in the month, Budget friendly and overall score`)}
-<p class="note"><a href="${up}#${g.globe}">See ${esc(g.globeText)} in ${esc(name)} on the globe</a></p>`).join("\n");
-  const seasonal = d.seasonal.length ? `<h2 class="section" id="seasons">Snow, northern lights and midnight sun</h2>
-<p class="note">Places whose season is on in ${esc(name)}, whatever the weather: skiing where it's scored ${GREAT} or more, the northern lights and the midnight sun.</p>
-<ul class="tips">${d.seasonal.slice(0, 10).map(([c, on]) => `<li><a href="${up}places/${esc(slugOf.get(c.id))}/">${esc(c.flag || "")} ${esc(fullName(c))}</a>: ${esc(on.join(", ").toLowerCase().replace(/^./, (ch) => ch.toUpperCase()))}</li>`).join("")}</ul>
-<p class="note"><a href="${up}#when=${w}&amp;for=skiing">See skiing in ${esc(name)} on the globe</a></p>` : "";
+  const picks = PICKS.filter(([key]) => all.some((c) => words.get(c.id).includes(key) && (key === "seasons" || isGreat.has(c.id))));
+  const strip = `<nav class="month-strip" aria-label="Months">${MONTH_NAMES.map((n, j) => `<a href="../${monthSlug(j)}/"${j === i ? ' aria-current="page"' : ""} aria-label="${n}">${MONTHS[j]}</a>`).join("")}</nav>`;
   const answer = top.length
-    ? `The best-scoring places with great weather${winter && warm.length >= 3 ? ` and highs of ${WARM}° or more` : ""} in ${esc(name)}: ${top.map((c) => {
-        const [hi, , rain] = weatherOf1(c);
-        return `<a href="${up}places/${esc(slugOf.get(c.id))}/">${esc(fullName(c))}</a> (${hi}° highs, ${rain} mm of rain, Budget ${placeFacts1.get(c.id).parts[BUDGET]}/10)`;
-      }).join(", ")}.`
+    ? `${d.great.length} places have great weather. ${winter && warm.length >= 3 ? "For sun" : "The top"}: ${top.slice(0, 3).map((c) => `${link(c)} (${weatherOf1(c)[0]}°)`).join(", ")}.`
     : `No place has great weather in ${esc(name)}.`;
-  const nav = `<ul class="tags">${MONTH_NAMES.map((n, j) => j === i ? `<li class="tag">${n}</li>` : `<li><a class="tag" href="../${monthSlug(j)}/">${n}</a></li>`).join("")}</ul>`;
-  const hotCount = d.great.filter((c) => weatherOf1(c)[0] >= HOT).length;
-  const sunny = winter ? "winter sun" : "sun";
+  const short = d.groups.filter((g) => g.list.length >= 3);
   const PHRASE = { beach: "hot beaches", short: "short-haul", long: "long-haul", cheap: "cheap places", culture: "culture" };
   const body = `
-<p class="back-link"><a href="../">Where to go by month</a></p>
+${strip}
 <h1>Where to go in ${esc(name)}</h1>
 <p class="lede">${answer}</p>
+<div id="month-tools" hidden>
+<div class="month-picks" role="group" aria-label="What are you after?">
+<button type="button" class="chip" data-pick="all" aria-pressed="true">All</button>
+${picks.map(([key, label]) => `<button type="button" class="chip" data-pick="${key}" aria-pressed="false">${esc(label)}</button>`).join("\n")}
+</div>
+<div class="month-line"><p id="month-count" role="status"></p>
+<select id="month-sort" aria-label="Sort by"><option value="score">Best score</option><option value="warm">Warmest</option><option value="near">Shortest flight</option><option value="cheap">Cheapest once there</option></select></div>
+</div>
+<ol class="month-list" id="month-list">
+${all.map(row).join("\n")}
+</ol>
+<button type="button" class="small month-more" id="month-more" hidden>Show all</button>
 <p><a class="primary cta" href="${up}#when=${w}">See ${esc(name)} on the globe</a></p>
-<h2 class="section" id="best">Best places to go in ${esc(name)}</h2>
-<p class="note">${d.great.length} places have great weather in ${esc(name)} (highs of 17 to 33° and not too wet), ${hotCount} of them with highs of ${HOT}° or more. The top ${Math.min(12, d.great.length)} by overall score:</p>
-${table(d.great.slice(0, 12), `${name}: average high, rain in the month, Budget friendly and overall score`)}
-${groups}
-${seasonal}
+${short.map((g) => `<h2 class="section">${esc(g.title.includes(name) ? g.title : `${g.title} in ${name}`)}</h2>
+<p class="note">${mixed(g.list, 5).map((c) => `${link(c)} (${weatherOf1(c)[0]}°)`).join(", ")}</p>`).join("\n")}
 ${emailLine}
 <h2 class="section">Want it planned for you?</h2>
 <p class="note">Found somewhere for ${esc(name)}? A trip page has every day hour by hour, every journey timed and every cost added up. <a href="${up}plan/">See what you get</a>.</p>
-<h2 class="section">Other months</h2>
-${nav}
 <h2 class="section">How these are picked</h2>
-<p class="note">Weather is the average for ${esc(name)} from NASA POWER's daily readings, 2015 to 2024, at the town visitors stay in; Great means highs of 17 to 33° and not too wet. High is the average daily high in °C and Rain the month's total. Budget is our Budget friendly score, the cost once you're there (higher is cheaper; flights aren't in it). Score is our overall score out of 10 before flights. Places under a travel warning are left out. Short-haul means within ${SHORT_HAUL.toLocaleString("en-GB")} km of London as the crow flies. <a href="${up}scores/">How the scores work</a>.</p>
+<p class="note">Weather is the average for ${esc(name)} from NASA POWER's daily readings, 2015 to 2024, at the town visitors stay in; great means highs of 17 to 33° and not too wet. The temperature is the average daily high and the rain is the month's total. Flight times are rough: a straight flight from London with no stops. Short-haul means within ${SHORT_HAUL.toLocaleString("en-GB")} km of London. The other filters use our scores of ${GREAT} or more. Cheap means cheap once you're there: it leaves out the flights, and so does the score out of 10. Snow &amp; northern lights shows places where that season is on, whatever the weather. Places under a travel warning are left out. <a href="${up}scores/">How the scores work</a>.</p>
 <p class="credits">Weather: NASA POWER daily readings, 2015 to 2024. Scores: The Corner World.</p>`;
-  const title = `Where to go in ${name} for ${sunny}: best places, weather and costs | ${NAME}`;
-  const kinds = d.groups.filter((g) => g.list.length >= 3).map((g) => PHRASE[g.key]);
+  const title = `Where to go in ${name} for ${winter ? "winter sun" : "sun"}: best places, weather and costs | ${NAME}`;
+  const kinds = short.map((g) => PHRASE[g.key]);
   const description = top.length
     ? `Where to go in ${name} from the UK: ${top.slice(0, 3).map((c) => `${fullName(c)} (${weatherOf1(c)[0]}°)`).join(", ")} top our scores with great weather. ${kinds.length ? `${kinds.slice(0, -1).join(", ")}${kinds.length > 1 ? " and " : ""}${kinds[kinds.length - 1]}`.replace(/^./, (ch) => ch.toUpperCase()) + ", with real figures." : ""}`
     : `Where to go in ${name}: the weather and scores for every place we cover.`;
-  return page({ up, path: `where-to-go/${monthSlug(i)}/`, index: true, body, footer: "short", title, description });
+  return page({ up, path: `where-to-go/${monthSlug(i)}/`, index: true, body, footer: "short", title, description, script: "months.js" });
 }
 
 function monthsIndex() {
   const body = `
 <h1>Where to go, month by month</h1>
-<p class="lede">The best-scoring places with great weather in each month, from 10 years of weather readings and our scores.</p>
-<ul class="tips">${MONTH_NAMES.map((n, i) => {
-    const top = monthData(i).great.slice(0, 3);
-    return `<li><a href="${monthSlug(i)}/"><b>${n}</b></a>${top.length ? `: ${top.map((c) => `${esc(fullName(c))} (${placeFacts1.get(c.id).w.m[i][0]}°)`).join(", ")}` : ""}</li>`;
+<p class="lede">Pick a month to see the best places, then narrow it by beaches, flight time, cost and more.</p>
+<ul class="month-grid">${MONTH_NAMES.map((n, i) => {
+    // The same lead as the month's own page: warm places in winter
+    const { great } = monthData(i), warm = great.filter((c) => placeFacts1.get(c.id).w.m[i][0] >= WARM);
+    const top = mixed([11, 0, 1, 2].includes(i) && warm.length >= 3 ? warm : great, 3);
+    return `<li><a class="month-card" href="${monthSlug(i)}/" data-month="${i}"><h2>${n}</h2>${top.map((c) => `<p><span>${esc(c.flag || "")} ${esc(c.name)}</span>${placeFacts1.get(c.id).w.m[i][0]}°</p>`).join("")}</a></li>`;
   }).join("\n")}</ul>
-<p><a class="primary cta" href="../#when=next">See next month on the globe</a></p>
 ${emailLine}
 <p class="note">Want it planned for you? <a href="../plan/">See what a trip page gives you</a>.</p>`;
-  return page({ up: "../", path: "where-to-go/", index: true, body, footer: "short",
+  return page({ up: "../", path: "where-to-go/", index: true, body, footer: "short", script: "months.js",
     title: `Where to go in each month: best places, weather and costs | ${NAME}`,
     description: "Where to go in every month of the year from the UK: the best-scoring places with great weather, hot beaches, short-haul sun and cheap trips, from 10 years of weather." });
 }

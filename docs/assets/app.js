@@ -1315,13 +1315,8 @@ async function start() {
   setSnap("half", false);
   shortcuts();
 
-  $("#theme-btn").addEventListener("click", () => {
-    const now = document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-    const next = now === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = next;
-    try { localStorage.setItem("tcw.theme", next); } catch { /* storage blocked: lasts for this visit */ }
-    globe.theme();
-  });
+  $("#theme-btn").addEventListener("click", () => window.cornerMenu.theme());
+  addEventListener("themechange", () => globe.theme());
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => globe.theme());
 
   $("#hint").textContent = matchMedia("(pointer: coarse)").matches ? "Drag to spin · Pinch to zoom · Tap a country" : "Drag to spin · Scroll to zoom · Click a country";

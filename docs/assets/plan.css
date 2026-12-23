@@ -13,26 +13,8 @@ body.plan { display: block; height: auto; min-height: 100%; background: var(--su
 .plan .section-title { margin: 0 0 14px; font-size: clamp(30px, 4vw, 44px); line-height: 1.08; font-weight: 800; max-width: 20ch; }
 .plan .section-lede { margin: 0 0 40px; font-size: 18px; line-height: 1.55; color: var(--text-secondary); max-width: 52ch; }
 
-/* The header, as on the map page: the logo and the menu as two solid pills floating a little below the
-   top edge, clear of where a phone blurs the top of the page. --bar is its height. */
-body.plan { --bar: 64px; }
-.plan .app-bar { height: calc(env(safe-area-inset-top) + var(--bar)); padding: calc(env(safe-area-inset-top) + 10px) 12px 10px; background: none; border: 0; pointer-events: none; }
-.plan .app-bar > * { pointer-events: auto; }
-.plan .brand { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px 0 8px; border-radius: 999px; background: var(--surface-1); border: 1px solid var(--border);
-  box-shadow: 0 6px 18px -10px rgba(11,11,11,.35); color: inherit; font-size: 16px; text-decoration: none; }
-.plan .brand-mark { width: 26px; height: 26px; }
-.plan .tabs .mode { padding: 4px; background: var(--surface-1); border: 1px solid var(--border); box-shadow: 0 6px 18px -10px rgba(11,11,11,.35); }
-.plan .tabs .mode a { height: 34px; padding: 0 14px; }
-.plan .brand:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
-/* The Book page: the header stays at the top all the way down, and its logo goes back to the top */
-body.plan:not(.samples) .app-bar { position: sticky; top: 0; z-index: 30; }
-@media (max-width: 820px) {
-  body.plan { --bar: 62px; }
-  .plan .app-bar { padding-inline: 10px; }
-  .plan .brand { height: 42px; padding: 0 14px 0 6px; font-size: 15px; }
-  .plan .tabs .mode a { height: 32px; padding: 0 12px; }
-}
-@media (max-width: 480px) { .plan .brand { width: 42px; padding: 0; justify-content: center; } }
+/* The header is the one every page has (styles.css); --bar is its height */
+body.plan { --bar: 61px; }
 /* A link to a section lands with the section's top just below the header */
 .plan section { scroll-margin-top: var(--bar); }
 html:has(body.plan) { scroll-behavior: smooth; }
@@ -250,7 +232,8 @@ html:has(body.plan) { scroll-behavior: smooth; }
   .plan .section-title { font-size: 30px; }
   .plan .section-lede { font-size: 17px; margin-bottom: 28px; }
   /* The first screen: exactly the phone's screen below the header */
-  .hero-inner { min-height: calc(100svh - var(--bar) - env(safe-area-inset-top)); padding-block: 24px 20px; }
+  .plan .hero-inner { min-height: calc(100svh - var(--bar) - env(safe-area-inset-top)); padding-block: 32px 20px; }
+  .hero .eyebrow { margin-top: 0; }
   .hero h1 { font-size: 44px; line-height: 1.02; margin-bottom: 18px; }
   .hero .lede { font-size: 17px; margin-bottom: 28px; }
   .hero-ctas { flex-direction: column; }

@@ -300,27 +300,17 @@ window.createPlay = (app) => {
 
   // ---------- the menu ----------
 
-  const menu = document.querySelector("#menu"), menuBtn = document.querySelector("#menu-btn");
-  // A dot on the menu button until today's country has been played
-  function dot() { menuBtn.classList.toggle("has-news", !playedToday()); }
-  function fillMenu() {
-    const been = beenList().length, run = streak();
-    const item = (mark, title, text, go, on) => h(typeof go === "string" ? "a" : "button", {
-      class: "menu-item", ...(typeof go === "string" ? { href: go } : { type: "button", onclick: () => { menu.close(); go(); } }), ...(on ? { "aria-current": "page" } : {}) },
-      h("span", { class: "menu-mark", text: mark, "aria-hidden": "true" }), h("span", null, h("b", { text: title }), h("small", { text })));
-    menu.querySelector("#menu-list").replaceChildren(
-      item("🗺️", "Discover", "Every place, scored", () => { app.open(null); }, !state.view && !state.selected),
-      item("📍", "Mystery country", playedToday() ? `Played today${run ? ` · 🔥 ${count(run, "day")}` : ""}` : run ? `🔥 ${count(run, "day")}. Keep it going` : "A new one every day", () => { game = null; app.open("play"); }, state.view === "play"),
-      item("✅", "Where I've been", been ? `${count(been, "country or territory", "countries and territories")}` : "Tick them off on the map", () => app.open("been"), state.view === "been"),
-      item("📅", "Where to go by month", "The best places for each one", "where-to-go/"),
-      item("🧳", "Trip plans", "We plan it, day by day", "plan/"),
-      ...[app.account.menu()].filter(Boolean).map(([mark, title, text]) => item(mark, title, text, () => app.open("account"), state.view === "account")));
-  }
-  menuBtn.addEventListener("click", () => { fillMenu(); menu.showModal(); menuBtn.setAttribute("aria-expanded", "true"); });
-  menu.addEventListener("close", () => menuBtn.setAttribute("aria-expanded", "false"));
-  menu.addEventListener("click", (e) => { if (e.target === menu) menu.close(); }); // a click outside the drawer
-  menu.querySelector("#menu-close").addEventListener("click", () => menu.close());
-  menu.querySelector("#menu-theme").addEventListener("click", () => document.querySelector("#theme-btn").click());
+  // Drawn by assets/menu.js on every page. Here these open in the panel, with no page to load
+  const dot = () => window.cornerMenu.dot();
+  window.cornerMenu.use(() => {
+    const been = beenList().length, mine = app.account.menu();
+    return {
+      globe: { go: () => app.open(null), on: !state.view && !state.selected },
+      play: { go: () => { game = null; app.open("play"); }, on: state.view === "play" },
+      been: { go: () => app.open("been"), on: state.view === "been", ...(been ? { text: count(been, "country or territory", "countries and territories") } : {}) },
+      account: mine ? { go: () => app.open("account"), on: state.view === "account", title: mine[1], text: mine[2] } : { hide: true },
+    };
+  });
   dot();
   // Left open overnight: the new day's country when the visitor comes back to it
   document.addEventListener("visibilitychange", () => { if (document.hidden) return; dot(); if (state.view === "play" && game?.day && game.day !== dayOf()) { daily(); app.paint(); show(); } });

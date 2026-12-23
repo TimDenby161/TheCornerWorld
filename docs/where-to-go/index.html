@@ -22,42 +22,39 @@
 <meta name="apple-mobile-web-app-title" content="Corner World">
 <meta name="theme-color" content="#2a78d6">
 <script src="../assets/theme.js?v=ae737992"></script>
-<link rel="stylesheet" href="../assets/styles.css?v=dd47d53c">
+<link rel="stylesheet" href="../assets/styles.css?v=5f7fe11a">
+<link rel="stylesheet" href="../assets/menu.css?v=4cb9df1c">
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "a697f951e7264f00a48f6054529cf7ff"}'></script>
 </head>
 <body class="page">
 <header class="app-bar">
-  <p class="brand"><span class="brand-mark" aria-hidden="true"></span><span>The Corner World</span></p>
-  <nav class="tabs" aria-label="Main">
-    <span class="mode">
-      <a href="../" class="on">Discover</a>
-      <a href="../samples/">Samples</a>
-      <a href="../plan/">Book</a>
-    </span>
-  </nav>
+  <button type="button" class="menu-btn" id="menu-btn" aria-label="Menu" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="brand" href="../"><span class="brand-mark" aria-hidden="true"></span><span>The Corner World</span></a>
+  <a class="to-globe" href="../"><span class="long">Back to the </span>globe</a>
 </header>
 <main>
 
 <h1>Where to go, month by month</h1>
-<p class="lede">The best-scoring places with great weather in each month, from 10 years of weather readings and our scores.</p>
-<ul class="tips"><li><a href="january/"><b>January</b></a>: Central Vietnam (25°), Northern Vietnam (22°), Andalusia, Spain (17°)</li>
-<li><a href="february/"><b>February</b></a>: Central Vietnam (26°), Northern Vietnam (24°), Andalusia, Spain (19°)</li>
-<li><a href="march/"><b>March</b></a>: Aegean &amp; Mediterranean Coast, Türkiye (19°), Central Vietnam (29°), Northern Vietnam (28°)</li>
-<li><a href="april/"><b>April</b></a>: Aegean &amp; Mediterranean Coast, Türkiye (24°), Bali, Indonesia (30°), Central Vietnam (31°)</li>
-<li><a href="may/"><b>May</b></a>: Hokkaido, Japan (18°), Aegean &amp; Mediterranean Coast, Türkiye (28°), Bali, Indonesia (30°)</li>
-<li><a href="june/"><b>June</b></a>: Hokkaido, Japan (21°), Aegean &amp; Mediterranean Coast, Türkiye (33°), Bali, Indonesia (29°)</li>
-<li><a href="july/"><b>July</b></a>: Hokkaido, Japan (26°), Bali, Indonesia (29°), Central Vietnam (33°)</li>
-<li><a href="august/"><b>August</b></a>: Bali, Indonesia (29°), Central Vietnam (33°), Green Spain (25°)</li>
-<li><a href="september/"><b>September</b></a>: Hokkaido, Japan (22°), Bali, Indonesia (30°), Green Spain (23°)</li>
-<li><a href="october/"><b>October</b></a>: Aegean &amp; Mediterranean Coast, Türkiye (30°), Bali, Indonesia (32°), Andalusia, Spain (28°)</li>
-<li><a href="november/"><b>November</b></a>: Aegean &amp; Mediterranean Coast, Türkiye (23°), Japan (18°), Northern Vietnam (26°)</li>
-<li><a href="december/"><b>December</b></a>: Aegean &amp; Mediterranean Coast, Türkiye (17°), Northern Vietnam (22°), Andalusia, Spain (18°)</li></ul>
-<p><a class="primary cta" href="../#when=next">See next month on the globe</a></p>
+<p class="lede">Pick a month to see the best places, then narrow it by beaches, flight time, cost and more.</p>
+<ul class="month-grid"><li><a class="month-card" href="january/" data-month="0"><h2>January</h2><p><span>🇻🇳 Central Vietnam</span>25°</p><p><span>🇹🇭 Northern Thailand</span>28°</p><p><span>🇳🇿 New Zealand</span>24°</p></a></li>
+<li><a class="month-card" href="february/" data-month="1"><h2>February</h2><p><span>🇻🇳 Central Vietnam</span>26°</p><p><span>🇹🇭 Northern Thailand</span>32°</p><p><span>🇲🇾 Malaysia</span>31°</p></a></li>
+<li><a class="month-card" href="march/" data-month="2"><h2>March</h2><p><span>🇻🇳 Central Vietnam</span>29°</p><p><span>🇹🇭 Andaman Coast</span>30°</p><p><span>🇮🇳 India</span>32°</p></a></li>
+<li><a class="month-card" href="april/" data-month="3"><h2>April</h2><p><span>🇹🇷 Aegean &amp; Mediterranean Coast</span>24°</p><p><span>🇮🇩 Bali</span>30°</p><p><span>🇻🇳 Central Vietnam</span>31°</p></a></li>
+<li><a class="month-card" href="may/" data-month="4"><h2>May</h2><p><span>🇯🇵 Hokkaido</span>18°</p><p><span>🇹🇷 Aegean &amp; Mediterranean Coast</span>28°</p><p><span>🇮🇩 Bali</span>30°</p></a></li>
+<li><a class="month-card" href="june/" data-month="5"><h2>June</h2><p><span>🇯🇵 Hokkaido</span>21°</p><p><span>🇹🇷 Aegean &amp; Mediterranean Coast</span>33°</p><p><span>🇮🇩 Bali</span>29°</p></a></li>
+<li><a class="month-card" href="july/" data-month="6"><h2>July</h2><p><span>🇯🇵 Hokkaido</span>26°</p><p><span>🇮🇩 Bali</span>29°</p><p><span>🇻🇳 Central Vietnam</span>33°</p></a></li>
+<li><a class="month-card" href="august/" data-month="7"><h2>August</h2><p><span>🇮🇩 Bali</span>29°</p><p><span>🇻🇳 Central Vietnam</span>33°</p><p><span>🇪🇸 Green Spain</span>25°</p></a></li>
+<li><a class="month-card" href="september/" data-month="8"><h2>September</h2><p><span>🇯🇵 Hokkaido</span>22°</p><p><span>🇮🇩 Bali</span>30°</p><p><span>🇪🇸 Green Spain</span>23°</p></a></li>
+<li><a class="month-card" href="october/" data-month="9"><h2>October</h2><p><span>🇹🇷 Aegean &amp; Mediterranean Coast</span>30°</p><p><span>🇮🇩 Bali</span>32°</p><p><span>🇪🇸 Andalusia</span>28°</p></a></li>
+<li><a class="month-card" href="november/" data-month="10"><h2>November</h2><p><span>🇹🇷 Aegean &amp; Mediterranean Coast</span>23°</p><p><span>🇯🇵 Japan</span>18°</p><p><span>🇻🇳 Northern Vietnam</span>26°</p></a></li>
+<li><a class="month-card" href="december/" data-month="11"><h2>December</h2><p><span>🇹🇭 Northern Thailand</span>28°</p><p><span>🇮🇳 North India</span>24°</p><p><span>🇺🇸 Florida</span>24°</p></a></li></ul>
 <p class="note"><a href="https://thecornerworld.kit.com/a7c401f468" target="_blank" rel="noopener">Get the monthly email</a>: where to go next month, picked from the map. One email a month, free, and one click to leave.</p>
 <p class="note">Want it planned for you? <a href="../plan/">See what a trip page gives you</a>.</p>
 <p class="credits">Country facts: mledoze/countries (<a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>). Airports: OurAirports.</p>
 <p class="credits"><a href="../places/">All places</a> · <a href="../where-to-go/">Where to go by month</a> · <a href="../privacy/">Privacy</a> · <a href="../terms/">Terms</a> · <a href="https://thecornerworld.kit.com/a7c401f468" target="_blank" rel="noopener">Monthly email</a></p>
 <p class="credits">Also from The Corner: <a href="https://thecornerfc.com/">The Corner FC</a> (football ranks and predictions) · <a href="https://thecornertt.pages.dev/">The Corner TT</a> (table tennis ranking points)</p>
 </main>
+<script src="../assets/menu.js?v=83b5b45a"></script>
+<script src="../assets/months.js?v=3e6cad6c"></script>
 </body>
 </html>

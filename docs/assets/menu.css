@@ -1,0 +1,38 @@
+/* The Corner World: the menu and the button that opens it, on every page (assets/menu.js). It stands alone, with
+   its own colours and names starting cw-, so it also works on the sample trips, which don't load styles.css. */
+.cw-menu {
+  --cw-paper: #fbfcfb; --cw-card: #fff; --cw-ink: #0b0b0b; --cw-soft: #6d6b66; --cw-line: rgba(11, 11, 11, .1); --cw-on: #f0efec;
+  position: fixed; inset: 0 auto 0 0; box-sizing: border-box; width: min(320px, 86vw); height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0;
+  border: 0; border-radius: 0 24px 24px 0; background: var(--cw-paper); color: var(--cw-ink); box-shadow: 0 30px 70px -28px rgba(11, 11, 11, .5);
+  font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: normal; overflow-y: auto; overscroll-behavior: contain;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .cw-menu { --cw-paper: #17181c; --cw-card: #1f2025; --cw-ink: #fff; --cw-soft: #9b9993; --cw-line: rgba(255, 255, 255, .12); --cw-on: #26272c; }
+}
+:root[data-theme="dark"] .cw-menu { --cw-paper: #17181c; --cw-card: #1f2025; --cw-ink: #fff; --cw-soft: #9b9993; --cw-line: rgba(255, 255, 255, .12); --cw-on: #26272c; }
+.cw-menu * { box-sizing: border-box; }
+.cw-menu :focus-visible { outline: 2px solid #2a78d6; outline-offset: 2px; }
+.cw-menu[open] { animation: cw-in .28s cubic-bezier(.2, .8, .2, 1); }
+.cw-menu::backdrop { background: rgba(5, 7, 11, .38); }
+@keyframes cw-in { from { transform: translateX(-100%); } }
+@media (prefers-reduced-motion: reduce) { .cw-menu[open] { animation: none; } }
+.cw-in { min-height: 100%; display: flex; flex-direction: column; gap: 12px; padding: calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 16px); }
+.cw-head { display: flex; align-items: center; justify-content: space-between; }
+.cw-brand { display: flex; align-items: center; gap: 8px; padding: 4px; color: inherit; font-size: 17px; font-weight: 700; text-decoration: none; }
+.cw-close { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--cw-line); border-radius: 50%; background: var(--cw-card); color: var(--cw-soft); cursor: pointer; }
+.cw-close svg, .menu-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.cw-list { display: grid; gap: 2px; }
+.cw-item { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 14px; color: inherit; text-decoration: none; }
+.cw-item:hover, .cw-item[aria-current] { background: var(--cw-on); }
+.cw-mark { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--cw-line); border-radius: 12px; background: var(--cw-card); font-size: 20px; }
+.cw-item b { display: block; font-size: 15px; font-weight: 700; }
+.cw-item small { display: block; font-size: 12.5px; color: var(--cw-soft); }
+.cw-foot { display: flex; align-items: center; gap: 16px; margin: auto 0 0 10px; font-size: 13px; }
+.cw-foot a { padding: 8px 0; color: inherit; font-weight: 600; text-decoration: none; }
+.cw-foot a:hover { text-decoration: underline; }
+.cw-theme { min-height: 34px; padding: 5px 12px; border: 1px solid var(--cw-line); border-radius: 10px; background: var(--cw-card); color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+
+/* The button, on the pages other than the map (which has its own, with the name in it) */
+.menu-btn { position: relative; flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid rgba(128, 128, 128, .28); border-radius: 50%; background: #fff; color: #0b0b0b; cursor: pointer; }
+.menu-btn.has-news::after { content: ""; position: absolute; top: -1px; right: -1px; width: 11px; height: 11px; border: 2px solid #fff; border-radius: 50%; background: #eb6834; }
+@media print { .cw-menu, .menu-btn { display: none !important; } }

@@ -22,19 +22,15 @@
 <meta name="apple-mobile-web-app-title" content="Corner World">
 <meta name="theme-color" content="#2a78d6">
 <script src="../../assets/theme.js?v=ae737992"></script>
-<link rel="stylesheet" href="../../assets/styles.css?v=dd47d53c">
+<link rel="stylesheet" href="../../assets/styles.css?v=5f7fe11a">
+<link rel="stylesheet" href="../../assets/menu.css?v=4cb9df1c">
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "a697f951e7264f00a48f6054529cf7ff"}'></script>
 </head>
 <body class="page">
 <header class="app-bar">
-  <p class="brand"><span class="brand-mark" aria-hidden="true"></span><span>The Corner World</span></p>
-  <nav class="tabs" aria-label="Main">
-    <span class="mode">
-      <a href="../../" class="on">Discover</a>
-      <a href="../../samples/">Samples</a>
-      <a href="../../plan/">Book</a>
-    </span>
-  </nav>
+  <button type="button" class="menu-btn" id="menu-btn" aria-label="Menu" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="brand" href="../../"><span class="brand-mark" aria-hidden="true"></span><span>The Corner World</span></a>
+  <a class="to-globe" href="../../"><span class="long">Back to the </span>globe</a>
 </header>
 <main>
 
@@ -55,18 +51,18 @@
 <table class="place-table"><caption>Average weather at Phuket, 2015 to 2024</caption>
 <thead><tr><th scope="col">Month</th><th scope="col">High</th><th scope="col">Low</th><th scope="col">Rain</th><th scope="col">Weather</th></tr></thead>
 <tbody>
-<tr class="on"><th scope="row">January</th><td>28°</td><td>26°</td><td>104 mm</td><td>Great</td></tr>
-<tr class="on"><th scope="row">February</th><td>29°</td><td>26°</td><td>45 mm</td><td>Great</td></tr>
-<tr class="on"><th scope="row">March</th><td>30°</td><td>27°</td><td>65 mm</td><td>Great</td></tr>
-<tr class="on"><th scope="row">April</th><td>30°</td><td>28°</td><td>135 mm</td><td>Great</td></tr>
-<tr><th scope="row">May</th><td>30°</td><td>28°</td><td>298 mm</td><td>Bad</td></tr>
-<tr><th scope="row">June</th><td>29°</td><td>28°</td><td>259 mm</td><td>Okay</td></tr>
-<tr><th scope="row">July</th><td>29°</td><td>28°</td><td>296 mm</td><td>Bad</td></tr>
-<tr><th scope="row">August</th><td>29°</td><td>27°</td><td>340 mm</td><td>Bad</td></tr>
-<tr><th scope="row">September</th><td>28°</td><td>27°</td><td>375 mm</td><td>Bad</td></tr>
-<tr><th scope="row">October</th><td>28°</td><td>27°</td><td>328 mm</td><td>Bad</td></tr>
-<tr><th scope="row">November</th><td>28°</td><td>27°</td><td>295 mm</td><td>Bad</td></tr>
-<tr><th scope="row">December</th><td>28°</td><td>26°</td><td>215 mm</td><td>Okay</td></tr>
+<tr class="on"><th scope="row"><a href="../../where-to-go/january/">January</a></th><td>28°</td><td>26°</td><td>104 mm</td><td>Great</td></tr>
+<tr class="on"><th scope="row"><a href="../../where-to-go/february/">February</a></th><td>29°</td><td>26°</td><td>45 mm</td><td>Great</td></tr>
+<tr class="on"><th scope="row"><a href="../../where-to-go/march/">March</a></th><td>30°</td><td>27°</td><td>65 mm</td><td>Great</td></tr>
+<tr class="on"><th scope="row"><a href="../../where-to-go/april/">April</a></th><td>30°</td><td>28°</td><td>135 mm</td><td>Great</td></tr>
+<tr><th scope="row"><a href="../../where-to-go/may/">May</a></th><td>30°</td><td>28°</td><td>298 mm</td><td>Bad</td></tr>
+<tr><th scope="row"><a href="../../where-to-go/june/">June</a></th><td>29°</td><td>28°</td><td>259 mm</td><td>Okay</td></tr>
+<tr><th scope="row"><a href="../../where-to-go/july/">July</a></th><td>29°</td><td>28°</td><td>296 mm</td><td>Bad</td></tr>
+<tr><th scope="row"><a href="../../where-to-go/august/">August</a></th><td>29°</td><td>27°</td><td>340 mm</td><td>Bad</td></tr>
+<tr><th scope="row"><a href="../../where-to-go/september/">September</a></th><td>28°</td><td>27°</td><td>375 mm</td><td>Bad</td></tr>
+<tr><th scope="row"><a href="../../where-to-go/october/">October</a></th><td>28°</td><td>27°</td><td>328 mm</td><td>Bad</td></tr>
+<tr><th scope="row"><a href="../../where-to-go/november/">November</a></th><td>28°</td><td>27°</td><td>295 mm</td><td>Bad</td></tr>
+<tr><th scope="row"><a href="../../where-to-go/december/">December</a></th><td>28°</td><td>26°</td><td>215 mm</td><td>Okay</td></tr>
 </tbody></table>
 <p class="note"><a href="https://thecornerworld.kit.com/a7c401f468" target="_blank" rel="noopener">Get the monthly email</a>: where to go next month, picked from the map. One email a month, free, and one click to leave.</p>
 <h2 class="section">Scores out of 10</h2>
@@ -98,5 +94,6 @@
 <p class="credits"><a href="../../places/">All places</a> · <a href="../../where-to-go/">Where to go by month</a> · <a href="../../privacy/">Privacy</a> · <a href="../../terms/">Terms</a> · <a href="https://thecornerworld.kit.com/a7c401f468" target="_blank" rel="noopener">Monthly email</a></p>
 <p class="credits">Also from The Corner: <a href="https://thecornerfc.com/">The Corner FC</a> (football ranks and predictions) · <a href="https://thecornertt.pages.dev/">The Corner TT</a> (table tennis ranking points)</p>
 </main>
+<script src="../../assets/menu.js?v=83b5b45a"></script>
 </body>
 </html>
