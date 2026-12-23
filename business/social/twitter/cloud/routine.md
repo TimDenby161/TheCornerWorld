@@ -11,10 +11,13 @@ showed about 50 posts in a week, 31 followers, 0 replies and 0 likes: posting mo
   then for real. Use its words and picture exactly as they are. It is as well as the mystery country post, never in place of it.
 - **Sat 26 Dec at 12:30** (owner, 2026-12-23: "make sure everyone's aware of what's been added") is the "About you" post,
   `once/about.json`: if `scheduled` doesn't show it, queue it in this run, however far ahead that is (`post once/about.json`, dry run first). It takes that slot, so write no other post for it.
+- **Sun 27 Dec at 12:30** (owner, 2026-12-23: "add an X post about the share pictures") is the share pictures post, `once/share.json`: same rule as
+  the About you post. Queue it in this run if `scheduled` doesn't show it (dry run first), and write no other post for that slot. Its picture is
+  the one the site makes for a visitor, so it is not a designed card: use it as it is.
 - **The account now shows Tim's face ("Tim | TheCorner World").** Write as Tim, first person, like a friend who has been
   there: an opinion, a place he'd pick and why, one question people want to answer ("Where would you go in February?").
   Fewer bare top-10 lists; at most one a day.
-- **Links:** the mystery country post always carries its link, and so do the two posts above. Of the other two, at most one a day does.
+- **Links:** the mystery country post always carries its link, and so do the three posts above. Of the other two, at most one a day does.
 - **The mystery country, every day at 08:00** (owner, 2026-12-23: "set up the daily X post"). The site's daily game, thecornerworld.com/#play.
   1. In the 06:00 run, **before the other posts**: `node business/social/twitter/cloud/mystery.mjs <working folder>/mystery.json`.
      It writes today's post, ready for 08:00, using the game's own code. **Use its words exactly**: it never gives today's answer away. Don't work the
