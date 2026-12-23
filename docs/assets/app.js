@@ -21,7 +21,6 @@ const ICONS = {
   search: "M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14zM21 21l-4.3-4.3",
   back: "M19 12H5M11 18l-6-6 6-6",
   share: "M12 15V3M7 8l5-5 5 5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7",
-  settings: "M12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
 };
 
 const $ = (sel) => document.querySelector(sel);
@@ -40,7 +39,7 @@ const cityById = new Map();
 // depends on the flights from home, so the Budget score shown is the average of the two: the cost there and
 // a score for the flights, worked out from how far the place is from the visitor's home. Home is guessed
 // from the browser's time zone (nothing is sent anywhere: the site makes no outside requests, so it can't
-// look up an IP address) and the visitor can change it under "Flying from"; their choice is kept in the browser.
+// look up an IP address) and the visitor can change it under "Flying from" in Your account; their choice is kept in the browser.
 const BUDGET = 2; // where Budget friendly is among the categories
 const HOME_KEY = "tcw.home";
 // Time zone to home (a country, or a state where a country's are on the map)
@@ -107,6 +106,11 @@ function setHome(id) {
   state.home = id;
   scoreCache.clear();
   try { localStorage.setItem(HOME_KEY, id); } catch { /* storage blocked: lasts for this visit */ }
+}
+function forgetHome() {
+  try { localStorage.removeItem(HOME_KEY); } catch { /* storage blocked */ }
+  state.home = guessHome();
+  scoreCache.clear();
 }
 
 // How far a place is from home, in km, and the flight score for that
@@ -242,25 +246,71 @@ function setBeen(id, yes) {
   account.noteBeen(id, yes);
 }
 
-// The quiz: four questions that filter and re-rank the list and the map. Each answer's first choice is "no
-// preference". `on` turns it all off without losing the answers.
+// About you: the answers given in Your account (assets/account.js draws the page), which filter and re-rank the list
+// and the map. Each question's first choice is "no preference". A place must also
+// suit the answers as a whole (SUITS).
+// `on` turns it all off without losing the answers. account/src/about.js keeps the same lists.
 const QUIZ = [
   { key: "places", label: "Places", options: [["", "Any"], ["new", "Somewhere new"], ["been", "Been before"]] },
   { key: "budget", label: "Budget", options: [["", "Any"], ["low", "Tight"], ["mid", "Middle"], ["high", "Splash out"]] },
   { key: "heat", label: "Heat", options: [["", "Any"], ["hot", "Hot"], ["warm", "Warm"], ["cool", "Cool"]] },
   { key: "pace", label: "Pace", options: [["", "Any"], ["slow", "Slow"], ["packed", "Packed"]] },
+  { key: "kids", label: "Taking kids", options: [["", "No"], ["yes", "Yes"]] },
 ];
-let quiz = { on: false };
-const quizOn = () => quiz.on && QUIZ.some((q) => quiz[q.key]);
-const quizWords = () => QUIZ.flatMap((q) => (quiz[q.key] ? [q.options.find(([v]) => v === quiz[q.key])?.[1].toLowerCase()] : [])).filter(Boolean);
+let quiz = { on: false, likes: [] };
+const likesToAsk = () => ["Food", ...ratings.interests];
+const answered = () => QUIZ.some((q) => quiz[q.key]) || quiz.likes.length > 0;
+const quizOn = () => quiz.on && answered();
+const quizWords = () => [...quiz.likes.map((l) => l.toLowerCase()), ...QUIZ.flatMap((q) => (!quiz[q.key] ? [] : q.key === "kids" ? ["with kids"] : [q.options.find(([v]) => v === quiz[q.key])?.[1].toLowerCase()]))].filter(Boolean);
+// Answers from storage or the account: only ones this page asks are taken
+function takeQuiz(from) {
+  quiz = { on: Boolean(from?.on), likes: Array.isArray(from?.likes) ? likesToAsk().filter((l) => from.likes.includes(l)) : [] };
+  for (const q of QUIZ) if (q.options.some(([v]) => v && v === from?.[q.key])) quiz[q.key] = from[q.key];
+}
+// What Your account and assets/account.js work with: the answers, and the country flown from once someone has picked it
+const about = {
+  QUIZ, get likes() { return likesToAsk(); },
+  get: (key) => (key === "home" ? state.home : key === "likes" ? quiz.likes : quiz[key] || ""),
+  get answered() { return answered(); },
+  set(key, value) {
+    if (key === "home") setHome(value);
+    else { quiz[key] = value; quiz.on = key === "on" ? value : true; keep(QUIZ_KEY, quiz); }
+    account.noteAbout(key, value);
+    if (key !== "home" && key !== "on") account.noteAbout("on", true);
+    paint();
+  },
+  record() {
+    const out = {}, home = (() => { try { return localStorage.getItem(HOME_KEY); } catch { return null; } })();
+    if (byId.has(home)) out.home = home;
+    for (const q of QUIZ) if (quiz[q.key]) out[q.key] = quiz[q.key];
+    if (quiz.likes.length) out.likes = [...quiz.likes];
+    if (answered()) out.on = quiz.on;
+    return out;
+  },
+  replace(from) {
+    takeQuiz(from);
+    keep(QUIZ_KEY, quiz);
+    if (byId.has(from.home)) { if (from.home !== about.record().home) setHome(from.home); } else forgetHome();
+  },
+  clear() {
+    for (const key of [...QUIZ.map((q) => q.key), "likes"]) if (quiz[key]?.length) account.noteAbout(key, "");
+    takeQuiz(null); keep(QUIZ_KEY, quiz); account.noteAbout("on", null); paint();
+  },
+  count: () => listed().filter(matches).length,
+  homes: () => countries.filter((c) => !c.within || byId.has(c.within)).map((c) => [c.id, c.within ? `${c.name} (${byId.get(c.within).name})` : c.name]).sort((a, b) => a[1].localeCompare(b[1])),
+};
 // Heat is judged in the month picked under When, or, with none, in at least HOT_MONTHS months of the year
 const WARM = [18, 28], COOL = 18;
+const SUITS = 6.5; // how well a place must suit the answers, out of 10 (quizScore), to be shown
 function quizFits(id, score) {
   if (!quizOn()) return true;
+  // Never somewhere under a travel warning, and only places that score well on the answers themselves
+  if (warningOf(byId.get(id)) || quizScore(score) < SUITS) return false;
   if (quiz.places === "new" && hasBeen(id)) return false;
   if (quiz.places === "been" && !hasBeen(id)) return false;
   if (quiz.budget === "low" && score.parts[BUDGET] < 6) return false;
   if (quiz.budget === "mid" && score.parts[BUDGET] < 4) return false;
+  if (quiz.kids && score.parts[ratings.categories.indexOf("Family friendly")] < 6) return false;
   if (quiz.heat) {
     const m = weatherOf(id)?.m;
     if (!m) return false;
@@ -270,11 +320,15 @@ function quizFits(id, score) {
   return true;
 }
 // How well a place suits the answers, out of 10: its overall score counted twice, with what the answers care
-// about: Budget for a tight one, Food for splashing out, Relax or Beaches for slow, Activities and Culture or
+// about: the things picked under What you like (counted twice), Family friendly with kids, Budget for a tight one, Food for splashing out, Relax or Beaches for slow, Activities and Culture or
 // History for packed
 function quizScore(score) {
   const like = (name) => score.likes[ratings.interests.indexOf(name)];
+  const liked = quiz.likes.map((name) => (name === "Food" ? score.parts[0] : like(name))).filter((n) => typeof n === "number");
+  const suits = liked.length > 0 && liked.reduce((a, b) => a + b, 0) / liked.length;
   const more = [
+    suits, suits,
+    quiz.kids && score.parts[ratings.categories.indexOf("Family friendly")],
     quiz.budget === "low" && score.parts[BUDGET],
     quiz.budget === "high" && score.parts[0],
     quiz.pace === "slow" && Math.max(like("Relax") ?? 0, like("Beaches") ?? 0),
@@ -567,7 +621,8 @@ function matches(id) {
 // own scores and weather), and the selection
 function paint() {
   if (!globe) return;
-  if (state.view) {
+  // Your account keeps the scores on the map, so each answer shows at once which places suit it
+  if (state.view && state.view !== "account") {
     globe.pins([]); globe.ticks([]);
     globe.paint({ fill: (f) => (f.country ? play.fill(f.country) : "none"), selected: () => false, dot: (d) => play.fill(d.country) });
     return;
@@ -577,7 +632,7 @@ function paint() {
   const either = (c, test) => test(c.id) || Boolean(c.within && test(c.within));
   const picked = (id) => id === state.selected;
   const fill = (c) => !c ? "none" : either(c, picked) ? "selected"
-    : active && !matches(c.id) ? "land" : scoreOf(c) ? `s${Math.round(scoreOf(c).overall * 10)}` : "land";
+    : active && !matches(c.id) ? "land" : scoreOf(c) ? `s${Math.round((quizOn() ? quizScore(scoreOf(c)) : scoreOf(c).overall) * 10)}` : "land";
   globe.paint({
     fill: (f) => fill(f.country),
     selected: (f) => Boolean(f.country) && either(f.country, picked),
@@ -782,7 +837,9 @@ function openView(view) {
   paint();
   render();
   if (!view) panel.scrollTop = state.scroll;
-  if (phone.matches && snap !== "half") setSnap("half");
+  // Your account is a form, so on a phone it gets the whole sheet
+  const at = view === "account" ? "full" : "half";
+  if (phone.matches && snap !== at) setSnap(at);
 }
 
 function clearSelection() {
@@ -842,42 +899,17 @@ function renderDiscover() {
   const great = h("div", { class: "chips grid5", role: "group", "aria-label": `Great for: scores ${GREAT} or more` },
     GREAT_LABELS.map(greatChip), ratings.interests.map(likeChip), hotChip, lgbtChip);
 
-  // Home, for the flights in the Budget scores: every country, and the states and islands that are on the map
-  const placeName = (c) => (c.within ? `${c.name} (${byId.get(c.within).name})` : c.name);
-  const homes = countries.filter((c) => !c.within || byId.has(c.within)).sort((a, b) => placeName(a).localeCompare(placeName(b)));
-  const from = h("select", { id: "home", class: "home-pick", onchange: (e) => { setHome(e.target.value); refresh(); } },
-    homes.map((c) => h("option", { value: c.id, selected: c.id === state.home, text: placeName(c) })));
-
   const group = (label, value, ...body) => h("div", { class: "group" }, h("p", { class: "group-label" }, label, value), ...body);
-  // Flying from is a setting, out of the way under the gear, so the filters fit on a phone's first screen
-  const settings = h("div", { class: "settings", id: "settings", hidden: !state.settingsOpen },
-    h("label", { class: "group-label", for: "home", text: "Flying from" }),
-    from,
-    h("p", { class: "home-note", text: "Budget scores include the flights from here." }));
-  const gear = h("button", { type: "button", class: "gear", "aria-label": "Settings", title: "Settings: flying from", "aria-controls": "settings", "aria-expanded": String(!!state.settingsOpen),
-    onclick: () => { state.settingsOpen = !state.settingsOpen; settings.hidden = !state.settingsOpen; gear.setAttribute("aria-expanded", String(state.settingsOpen)); } }, icon("settings"));
-  // For you: the quiz, out of the way until asked for, and a line saying what it is doing once answered
-  const quizBox = h("div", { class: "settings quiz", id: "quiz", hidden: !state.quizOpen },
-    QUIZ.map((q) => h("div", { class: "quiz-q" },
-      h("p", { class: "group-label", text: q.label }),
-      h("div", { class: "seg-row", role: "group", "aria-label": q.label }, q.options.map(([value, label]) =>
-        toggle(label, () => (quiz[q.key] || "") === value, () => { quiz[q.key] = value; quiz.on = true; keep(QUIZ_KEY, quiz); }))))),
-    // A soft way on to the paid trip plans once the list has been narrowed down
-    h("p", { class: "home-note" }, "Found somewhere? We can plan the trip for you, day by day. ",
-      h("a", { class: "link", href: "plan/", text: "Trip plans" })),
-    h("p", { class: "home-note" }, "Your answers, and the places you tick as been, stay in this browser. Nothing is sent anywhere. ",
-      h("button", { type: "button", class: "link", text: "Done", onclick: () => openQuiz(false) })));
+  // For you: what the answers in Your account are doing here, a switch for them, and the way to change them
   const youLine = h("span", { class: "you-line" });
-  const youBtn = h("button", { type: "button", class: "you-btn", "aria-controls": "quiz", onclick: () => openQuiz(!state.quizOpen) });
-  const youOn = toggle("On", () => quiz.on, () => { quiz.on = !quiz.on; keep(QUIZ_KEY, quiz); }, { class: "chip you-on", "aria-label": "Use my answers" });
-  const openQuiz = (open) => { state.quizOpen = open; quizBox.hidden = !open; youBtn.setAttribute("aria-expanded", String(open)); refresh(); };
+  const youBtn = h("button", { type: "button", class: "you-btn", onclick: () => openView("account") });
+  const youOn = toggle("On", () => quiz.on, () => about.set("on", !quiz.on), { class: "chip you-on", "aria-label": "Use my answers" });
   syncs.push(() => {
-    const words = quizWords(), answered = words.length > 0;
-    youBtn.textContent = state.quizOpen ? "Close" : answered ? "Change" : "4 quick questions";
-    youBtn.setAttribute("aria-expanded", String(!!state.quizOpen));
-    youOn.hidden = !answered;
-    youLine.textContent = answered ? words.join(" · ") : been.size ? `Been to ${been.size} ${been.size === 1 ? "place" : "places"}` : "Pick places that suit you";
-    youLine.classList.toggle("off", answered && !quiz.on);
+    const words = quizWords(), some = words.length > 0;
+    youBtn.textContent = some ? "Change" : "About you";
+    youOn.hidden = !some;
+    youLine.textContent = some ? words.join(" · ") : "Find places that suit you";
+    youLine.classList.toggle("off", some && !quiz.on);
   });
   const forYou = h("div", { class: "foryou" }, h("span", { class: "group-label you-label", text: "For you" }), youLine, youOn, youBtn);
   const filters = h("div", { class: "filters" },
@@ -903,11 +935,8 @@ function renderDiscover() {
     h("div", { class: "hero-row" }, h("h1", { class: "hero" }, "Where to ", h("em", { text: "next?" })),
       h("div", { class: "hero-side" },
         h("p", { class: "left-count", id: "count", "aria-live": "polite" }),
-        h("button", { type: "button", class: "link", id: "clear", text: "Clear", "aria-label": "Clear filters", onclick: () => state.clear() }),
-        gear)),
-    settings,
+        h("button", { type: "button", class: "link", id: "clear", text: "Clear", "aria-label": "Clear filters", onclick: () => state.clear() }))),
     forYou,
-    quizBox,
     filters,
     h("div", { class: "sort", id: "sort", role: "group", "aria-label": "Order" }, [["score", "Top rated"], ["name", "A to Z"]].map(([key, label]) =>
       h("button", { type: "button", "data-sort": key, "aria-pressed": String(state.sort === key), text: label, onclick: () => { state.sort = key; renderResults(); writeAddress(); } }))),
@@ -977,7 +1006,7 @@ function renderResults() {
   if (mail && items.length) items.splice(Math.min(3, items.length), 0, mail);
   box.replaceChildren(items.length
       ? h("ul", { class: "cards" }, items)
-      : h("p", { class: "empty", text: state.query.trim() ? "No destination by that name." : quizOn() && !filtersActive() ? "Nothing fits all your answers. Change one, or turn For you off." : "No destinations left with those choices. Try removing one." }));
+      : h("p", { class: "empty", text: state.query.trim() ? "No destination by that name." : quizOn() && !filtersActive() ? "Nothing fits all your answers. Change one in About you, or turn it off." : "No destinations left with those choices. Try removing one." }));
   countTo(number, shown.length);
 }
 
@@ -1286,9 +1315,7 @@ async function start() {
   for (const c of countries) byId.get(c.within)?.parts.push(c); // a country's states
   state.home = guessHome();
   been = new Set((kept(BEEN_KEY) || []).filter((id) => byId.has(id)));
-  const answers = kept(QUIZ_KEY);
-  if (answers && typeof answers === "object") for (const q of QUIZ) if (q.options.some(([v]) => v && v === answers[q.key])) quiz[q.key] = answers[q.key];
-  quiz.on = Boolean(answers?.on);
+  takeQuiz(kept(QUIZ_KEY));
   for (const [id, list] of Object.entries(cities)) {
     if (!byId.has(id)) { delete cities[id]; continue; }
     for (const city of list) { city.id = `${id.toLowerCase()}-${slug(city.name)}`; city.country = byId.get(id); cityById.set(city.id, city); }
@@ -1304,6 +1331,7 @@ async function start() {
     fit: (last) => { if (phone.matches) { filtersFit = last.offsetTop + last.offsetHeight + 14; setSnap("half"); } },
     render,
     replaceBeen(places) { been = new Set([...places].filter((id) => byId.has(id))); keep(BEEN_KEY, [...been]); },
+    about,
     get play() { return play; },
     get account() { return account; },
   };

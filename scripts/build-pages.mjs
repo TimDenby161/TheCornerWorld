@@ -102,10 +102,10 @@ writeFileSync(new URL("privacy/index.html", out), page({
 <p class="note">Our mailing list is kept by Kit (kit.com). We hold your email address (and your name, if you give it) and use it only to send you our emails: one a month on where to go next, and the launch offer code if you asked for it. We do this because you agreed to it (Article 6(1)(a)). Every email has a link to unsubscribe, which removes you at once, and we keep your address until you do.</p>
 
 <h2 class="section">If you sign in</h2>
-<p class="note">An account is optional: the map, the mystery country and Where I've been all work without one. If you press Sign in with Google, Google tells us its ID number for you and your email address. We keep the ID number, so we know it's you next time, and don't keep the email address or your name. With it we keep the places you tick as been to, your guesses, scores and run of days in the mystery country, and when you last used the account.</p>
+<p class="note">An account is optional: the map, the mystery country and Where I've been all work without one. If you press Sign in with Google, Google tells us its ID number for you and your email address. We keep the ID number, so we know it's you next time, and don't keep the email address or your name. With it we keep your About you answers (the country you fly from, what you like, and your choices of places, budget, heat, pace and whether you're taking kids), the places you tick as been to, your guesses, scores and run of days in the mystery country, and when you last used the account.</p>
 <p class="note"><b>Why we may use it:</b> to give you the account you asked for (UK GDPR Article 6(1)(b)), and for nothing else.</p>
 <p class="note"><b>Cookies:</b> signing in sets one cookie that keeps you signed in, for a year from when you last used it, and one that lasts ten minutes while you sign in. Both are needed for signing in to work, and neither is used to follow you.</p>
-<p class="note"><b>How long:</b> until you press Delete my account on the account page, which deletes it all at once, or until you haven't used it for two years. Our database's safety copies are gone within 30 days after that. Signing out clears your places and scores from that browser and keeps them in your account.</p>
+<p class="note"><b>How long:</b> until you press Delete my account on the account page, which deletes it all at once, or until you haven't used it for two years. Our database's safety copies are gone within 30 days after that. Signing out clears your answers, places and scores from that browser and keeps them in your account.</p>
 
 <h2 class="section">When you visit the site</h2>
 <ul class="tips">
@@ -113,7 +113,7 @@ writeFileSync(new URL("privacy/index.html", out), page({
 ${counter ? `<li><b>Visit counter:</b> every page except a client's own trip page loads Cloudflare Web Analytics, a small script from Cloudflare that counts the visit: which page, the site that sent you (if your browser says), your country, and the kind of browser and device. It sets no cookies, keeps nothing in your browser, and doesn't follow you across sites; we see totals only, never who you are. We use these totals to see how the site is used and which links bring people, which is our legitimate interest (UK GDPR Article 6(1)(f)). There is no advertising, and we set no cookies of our own unless you sign in.</li>` : `<li><b>No analytics:</b> the site has no analytics scripts, no advertising and no cookies of its own. We never see what you click or which places you look at.</li>`}
 <li><b>Hosting:</b> the site is stored on GitHub Pages and reaches you through Cloudflare, which speeds it up and protects it from attacks. Like any web host, both record the internet (IP) address of each visit in their logs, to keep the service running and secure.</li>
 <li><b>Visit counts:</b> Cloudflare gives us totals only: how many visits and page views each day, which pages were opened, and the country visits came from. We never see your IP address or anything else that identifies you. We use these totals to see how the site is used, which is our legitimate interest (UK GDPR Article 6(1)(f)).</li>
-<li><b>Your browser:</b> your choice of light or dark, where you fly from, the places you tick as been to, your answers to the For you questions, your guesses and run of days in the mystery country game, whether you hid the monthly email card, and, on a trip page, the changes you make and the page's password (so you aren't asked again) are kept in your own browser's storage (localStorage). They are never sent to us or anyone else, except that the places you tick and your mystery country record go into your account if you sign in. Clearing your browser's site data removes them. If you share your Where I've been map, the link itself lists the places you ticked, so anyone you give it to can see them.</li>
+<li><b>Your browser:</b> your choice of light or dark, where you fly from, the places you tick as been to, your About you answers, your guesses and run of days in the mystery country game, whether you hid the monthly email card or have read What's new, and, on a trip page, the changes you make and the page's password (so you aren't asked again) are kept in your own browser's storage (localStorage). They are never sent to us or anyone else, except that your About you answers, the places you tick and your mystery country record go into your account if you sign in. Clearing your browser's site data removes them. If you share your Where I've been map, the link itself lists the places you ticked, so anyone you give it to can see them.</li>
 <li><b>Links:</b> links to other sites, such as GOV.UK or booking sites, take you to sites with their own privacy notices.</li>
 </ul>
 
@@ -406,6 +406,23 @@ for (const c of places) {
 }
 console.log(`${places.length} place pages written`);
 
+// ---------- What's new (docs/new/) ----------
+// Newest first. When adding one, change LATEST in docs/assets/menu.js to its date, which puts "New" back in the menu.
+const NEWS = [
+  ["2026-12-23", "Tell us about you", "Say where you fly from, what you like, your budget and whether you're taking kids. The globe then shows the places that suit you, best first. You don't need to sign in.", "../#account", "Fill it in"],
+  ["2026-12-23", "Keep a map of where you've been", "Tap a country and it turns blue. It counts them up by continent, and you can share your map.", "../#been", "Start your map"],
+  ["2026-12-23", "Mystery country", "A new country to find every day. Six guesses, and it tells you how far off you are and which way to go.", "../#play", "Play today's"],
+  ["2026-12-23", "Sign in to keep it all", "Your answers, your map and your scores on every phone and computer you use. It's free, and the site works without it.", "../#account", "Your account"],
+];
+rmSync(new URL("new/", out), { recursive: true, force: true });
+mkdirSync(new URL("new/", out), { recursive: true });
+writeFileSync(new URL("new/index.html", out), page({ up: "../", path: "new/", index: true, footer: "short", title: `What's new | ${NAME}`,
+  description: "The latest on The Corner World: places picked to suit you, a map of where you've been and a mystery country to find every day.",
+  body: `<h1>What's new</h1>\n${NEWS.map(([date, title, text, to, link]) => `<article class="news"><p class="muted"><time datetime="${date}">${new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}</time></p>
+<h2>${esc(title)}</h2>
+<p>${esc(text)}</p>
+<p><a class="primary cta" href="${to}">${esc(link)}</a></p></article>`).join("\n")}` }));
+
 // ---------- The old Where to go by month pages ----------
 // Taken off the site 2026-12-23 (owner: not working as it needs to yet). Google and old posts still link to them, so each
 // address goes on to the globe with that month picked. The full pages are in git history at f328f65.
@@ -419,7 +436,7 @@ for (const [folder, up, to, what] of [["", "../", "", "the globe"], ...MONTH_NAM
 
 // The sitemap needs full addresses, so it waits for `url` in site.json
 if (base) {
-  const urls = ["", "samples/", "plan/", "privacy/", "terms/", "scores/", "places/", ...places.map((c) => `places/${slugOf.get(c.id)}/`)];
+  const urls = ["", "samples/", "plan/", "privacy/", "terms/", "scores/", "new/", "places/", ...places.map((c) => `places/${slugOf.get(c.id)}/`)];
   writeFileSync(new URL("sitemap.xml", out), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `<url><loc>${esc(base + u)}</loc></url>`).join("\n")}

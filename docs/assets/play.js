@@ -308,7 +308,7 @@ window.createPlay = (app) => {
       globe: { go: () => app.open(null), on: !state.view && !state.selected },
       play: { go: () => { game = null; app.open("play"); }, on: state.view === "play" },
       been: { go: () => app.open("been"), on: state.view === "been", ...(been ? { text: count(been, "country or territory", "countries and territories") } : {}) },
-      account: mine ? { go: () => app.open("account"), on: state.view === "account", title: mine[1], text: mine[2] } : { hide: true },
+      account: { go: () => app.open("account"), on: state.view === "account", title: mine[1], text: mine[2] },
     };
   });
   dot();

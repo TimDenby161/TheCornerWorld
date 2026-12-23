@@ -27,6 +27,7 @@
 .cw-mark { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--cw-line); border-radius: 12px; background: var(--cw-card); font-size: 20px; }
 .cw-item b { display: block; font-size: 15px; font-weight: 700; }
 .cw-item small { display: block; font-size: 12.5px; color: var(--cw-soft); }
+.cw-new { margin-left: 7px; padding: 1px 7px; border-radius: 999px; background: #1d6fd0; color: #fff; font-size: 11px; font-style: normal; vertical-align: 1px; }
 .cw-foot { display: flex; align-items: center; gap: 16px; margin: auto 0 0 10px; font-size: 13px; }
 .cw-foot a { padding: 8px 0; color: inherit; font-weight: 600; text-decoration: none; }
 .cw-foot a:hover { text-decoration: underline; }

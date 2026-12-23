@@ -1,6 +1,7 @@
 // The Corner World's accounts: a Cloudflare Worker on thecornerworld.com/api/*, in front of the static site.
 // Sign in with Google, then the places someone has been and their mystery country record follow them to any
 // device. We keep Google's ID number for a person and not their name or email address. See account/README.md.
+import { cleanAbout } from "./about.js";
 import { BLANK, cleanPlay, isPlace, mergePlay } from "./merge.js";
 
 const GOOGLE_AUTH = "https://accounts.google.com/o/oauth2/v2/auth", GOOGLE_TOKEN = "https://oauth2.googleapis.com/token";
@@ -88,7 +89,7 @@ async function session(request, env) {
   const token = cookie(request, SESSION);
   if (!token) return null;
   const hash = await sha(token), now = seconds();
-  const row = await env.DB.prepare("SELECT s.user, s.renewed, u.play FROM sessions s JOIN users u ON u.id = s.user WHERE s.hash = ?1 AND s.expires > ?2").bind(hash, now).first();
+  const row = await env.DB.prepare("SELECT s.user, s.renewed, u.play, u.about FROM sessions s JOIN users u ON u.id = s.user WHERE s.hash = ?1 AND s.expires > ?2").bind(hash, now).first();
   if (!row) return null;
   const cookies = [];
   // Each week it is used, a sign-in is good for another year
@@ -99,7 +100,7 @@ async function session(request, env) {
     ]);
     cookies.push(setCookie(SESSION, token, KEEP));
   }
-  return { user: row.user, hash, play: { ...BLANK, ...JSON.parse(row.play) }, cookies };
+  return { user: row.user, hash, play: { ...BLANK, ...JSON.parse(row.play) }, about: JSON.parse(row.about), cookies };
 }
 const places = async (env, user) => (await env.DB.prepare("SELECT place FROM been WHERE user = ?1 ORDER BY place").bind(user).all()).results.map((r) => r.place);
 
@@ -116,12 +117,17 @@ async function sync(request, env, me) {
     if (!sent) return reply(400, { error: "not a record" });
     play = mergePlay(me.play, sent);
   }
+  const answers = body.about === undefined ? {} : cleanAbout(body.about);
+  if (!answers) return reply(400, { error: "not answers" });
   const work = [];
   if (remove.length) work.push(env.DB.prepare("DELETE FROM been WHERE user = ?1 AND place IN (SELECT value FROM json_each(?2))").bind(me.user, JSON.stringify(remove)));
   if (add.length) work.push(env.DB.prepare("INSERT OR IGNORE INTO been (user, place) SELECT ?1, value FROM json_each(?2) WHERE (SELECT COUNT(*) FROM been WHERE user = ?1) < ?3").bind(me.user, JSON.stringify(add), MAX_PLACES));
   if (JSON.stringify(play) !== JSON.stringify(me.play)) work.push(env.DB.prepare("UPDATE users SET play = ?1 WHERE id = ?2").bind(JSON.stringify(play), me.user));
+  // Only the answers that changed are sent, so one device never undoes another's (json_patch: null takes one away)
+  if (Object.keys(answers).length) work.push(env.DB.prepare("UPDATE users SET about = json_patch(about, ?1) WHERE id = ?2").bind(JSON.stringify(answers), me.user));
   if (work.length) await env.DB.batch(work);
-  return reply(200, { been: await places(env, me.user), play }, me.cookies);
+  const about = Object.keys(answers).length ? JSON.parse(await env.DB.prepare("SELECT about FROM users WHERE id = ?1").bind(me.user).first("about")) : me.about;
+  return reply(200, { been: await places(env, me.user), play, about }, me.cookies);
 }
 
 async function route(request, env) {
@@ -131,7 +137,7 @@ async function route(request, env) {
   if (what === "GET /api/me") {
     const about = { live: env.ACCOUNTS_LIVE === "yes" && ready(env), ready: ready(env) };
     const me = await session(request, env);
-    return me ? reply(200, { ...about, signedIn: true, been: await places(env, me.user), play: me.play }, me.cookies) : reply(200, { ...about, signedIn: false });
+    return me ? reply(200, { ...about, signedIn: true, been: await places(env, me.user), play: me.play, about: me.about }, me.cookies) : reply(200, { ...about, signedIn: false });
   }
   if (request.method === "POST") {
     // Changes come only from our own pages: another site's page can't send this Origin

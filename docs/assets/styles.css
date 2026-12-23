@@ -268,3 +268,9 @@ button.tag:hover { color: var(--text-primary); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .checked { color: #3cc08e; } }
 :root[data-theme="dark"] .checked { color: #3cc08e; }
 .checked-line { display: flex; align-items: center; gap: 8px; margin: 4px 0 10px; font-size: 13px; color: var(--text-secondary); }
+
+/* What's new (docs/new/) */
+.news { padding: 16px 0; border-bottom: 1px solid var(--border); }
+.news h2 { margin: 2px 0 4px; font-size: 19px; }
+.news p { margin: 0; }
+.news .cta { margin-top: 10px; }
