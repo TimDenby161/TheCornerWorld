@@ -107,8 +107,10 @@ window.createAccount = (app) => {
     const { about } = app, syncs = [];
     const count = h("p", { class: "about-count", role: "status" });
     const clear = h("button", { type: "button", class: "link", text: "Clear answers", onclick: () => { about.clear(); sync(); } });
+    const back = h("button", { type: "button", class: "link", text: "Turn on", onclick: () => { about.set("on", true); sync(); } });
     const sync = () => {
       for (const s of syncs) s();
+      back.hidden = !about.answered || about.get("on");
       const n = about.count();
       count.textContent = !about.answered ? "Answer any of these and the globe changes to suit you." : !about.get("on") ? "Your answers are switched off." : n ? `${n} ${n === 1 ? "place suits" : "places suit"} you` : "Nothing fits all of that. Change one.";
       clear.hidden = !about.answered;
@@ -128,7 +130,7 @@ window.createAccount = (app) => {
       h("div", { class: "about-likes" }, h("p", { class: "about-label", text: "What you like" }),
         h("div", { class: "chips", role: "group", "aria-label": "What you like" }, about.likes.map((name) =>
           choice(name, () => about.get("likes").includes(name), () => about.set("likes", about.likes.filter((l) => (l === name) !== about.get("likes").includes(l))), { class: "chip" })))),
-      h("div", { class: "about-foot" }, count, clear),
+      h("div", { class: "about-foot" }, count, back, clear),
       h("button", { type: "button", class: "primary about-go", text: "See my places", onclick: () => app.open(null) }),
     ];
     sync();

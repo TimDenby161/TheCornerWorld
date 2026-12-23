@@ -222,11 +222,18 @@ function paidOf(p, owner, opt = OPT){
   placed(p, opt).forEach(({ a }) => { if (isPaid(`act:${p.name}:${a.id}`)) t += a.meal ? mealCost(p, a) : (a.pp || 0) * PAX + (a.tr || 0); });
   return t;
 }
+// The numbered route under the title, and the bar that shows where the money goes, in the stops' colours
+function paintSummary(vis, rows){
+  document.getElementById("rail").innerHTML = vis.map((p, i) => `<li><button type="button" data-go="p${i}"><span class="badge">${i + 1}</span><b>${esc(p.title || p.name)}</b><span>${esc(pick(p.stay))}</span></button></li>`).join("");
+  document.getElementById("split").innerHTML = `<i class="fl" style="--n:${FLIGHTS}"></i>` + rows.map(r => `<i data-go="p${r.i}" style="--n:${r.v}"></i>`).join("") + `<i style="--n:${EXTRAS}"></i>`;
+  const all = [...document.querySelectorAll("#sum-rows tr:not(.tot)")], mark = (tr, text) => tr.querySelector("th").insertAdjacentHTML("afterbegin", `<span class="badge" aria-hidden="true">${text}</span>`);
+  all[0].classList.add("fl"); mark(all[0], "✈\uFE0E"); mark(all.at(-1), "+");
+}
 function renderSummary(){
   const vis = PLACES.filter(p => !p.only || p.only === OPT);
   const owner = {};
   vis.forEach(p => p.ev.forEach(e => { const k = evStKey(p, e); if (k) owner[k] = p.name; }));
-  const rows = vis.map((p, i) => ({ i, name: p.title || p.name, sub: `${costOf(p).hotel[2]} · ${tierOf(p)} hotel · ${placed(p).filter(x => !x.a.meal).length} activities`, v: placeSum(p), pd: paidOf(p, owner) }));
+  const rows = vis.map((p, i) => ({ i, name: p.title || p.name, sub: `${costOf(p).hotel[2]} · ${tierOf(p)} hotel · ${(n => `${n} activit${n === 1 ? "y" : "ies"}`)(placed(p).filter(x => !x.a.meal).length)}`, v: placeSum(p), pd: paidOf(p, owner) }));
   const total = FLIGHTS + EXTRAS + rows.reduce((a, r) => a + r.v, 0);
   const fPaid = (isPaid("flight1") ? 300 : 0) + (isPaid("flight2") ? 240 : 0);
   const paidTotal = fPaid + rows.reduce((a, r) => a + r.pd, 0);
@@ -239,9 +246,10 @@ function renderSummary(){
   bel.innerHTML = `Budget <b class="mono">${gbp(BUDGET)}</b> · <b class="mono">${gbp(Math.abs(diff))}</b> ${diff > 0 ? "over" : "under"}`;
   document.getElementById("sum-rows").innerHTML =
     `<tr><th>Flights<small>Gatwick → Florence Sat 22 May · £300</small><small>Naples → Gatwick Mon 31 May · £240</small></th><td class="mono">${gbp(FLIGHTS)}</td></tr>` +
-    rows.map(r => `<tr class="place-row" data-go="p${r.i}"><th><span class="num">${String(r.i + 1).padStart(2, "0")}</span><b>${esc(r.name)}</b><small>${esc(r.sub)}</small></th><td class="mono">${gbp(r.v)}</td></tr>`).join("") +
+    rows.map(r => `<tr class="place-row" data-go="p${r.i}"><th><span class="badge">${r.i + 1}</span><b>${esc(r.name)}</b><small>${esc(r.sub)}</small></th><td class="mono">${gbp(r.v)}</td></tr>`).join("") +
     `<tr><th>Fees and extras<small><span title="Paid at each hotel, per adult per night, at 3-star rates: Florence about €5.50, Rome about €6, Sorrento about €2. Children are exempt. About €81 in all." style="text-decoration:underline dotted;cursor:help">City taxes - £70</span></small><small><span title="The EU's travel authorisation, €20 each for adults, free for children. Due to start in late 2026: check whether it is running." style="text-decoration:underline dotted;cursor:help">ETIAS x2 - £35</span></small></th><td class="mono">${gbp(EXTRAS)}</td></tr>` +
     `<tr class="tot"><th>Total for 3</th><td class="mono">${gbp(total)}</td></tr>`;
+  paintSummary(vis, rows);
   document.querySelectorAll("#sum-rows .place-row").forEach(tr => tr.onclick = () => document.getElementById(tr.dataset.go)?.scrollIntoView({ behavior: "smooth" }));
 }
 
@@ -437,8 +445,7 @@ function render(){
       `<li class="meals-head"><span>Meals</span><span class="mono">${gbp(mealsOn)} for 3 = Food box</span></li>` +
       mine.filter(a => a.meal).sort((x, y) => x.def[0] - y.def[0] || toMin(x.def[1]) - toMin(y.def[1])).map(row).join("");
     return `<section class="place" id="p${i}" data-pi="${pi}" data-hp="${hp}">
-      <div class="place-head"><span class="num">${String(i+1).padStart(2,"0")}</span><h2>${esc(p.title || p.name)}</h2><span class="country place-meta">${flagFor(p)}<span>${esc(nightsText(p))}${p.tz ? ` (${esc(p.tz)})` : ""}</span></span><span class="facts-row"><span class="pill"><b>Arrive</b> ${esc(pick(p.arrive))}</span><span class="pill stay">${esc(pick(p.stay))}</span></span></div>
-      ${SCENES[p.name] ? `<div class="scene" aria-hidden="true"><svg viewBox="-300 0 1400 220" preserveAspectRatio="xMidYMid slice">${widen(SCENES[p.name])}</svg></div>` : ""}
+      <div class="place-head">${SCENES[p.name] ? `<div class="art-bg" aria-hidden="true"><svg viewBox="${MOBILE ? "-60 0 700 220" : "-300 0 1400 220"}" preserveAspectRatio="xMidYMid slice">${widen(SCENES[p.name])}</svg></div>` : ""}<div class="ph-in"><span class="badge">${i + 1}</span><h2>${esc(p.title || p.name)}</h2><span class="country place-meta">${flagFor(p)}<span>${esc(nightsText(p))}${p.tz ? ` (${esc(p.tz)})` : ""}</span></span><span class="facts-row"><span class="pill"><b>Arrive</b> ${esc(pick(p.arrive))}</span><span class="pill stay">${esc(pick(p.stay))}</span></span></div></div>
       ${costStrip(p)}
       ${tabs}
       <div class="sched-wrap"><div class="sched" style="--cols:${dayIdx.length};--hours:${hours};--hour:${hp}px">${head}${axis}${cols}</div></div>
@@ -616,11 +623,18 @@ document.fonts?.ready.then(fitItin);
 document.getElementById("itin")?.addEventListener("click", ev => {
   const b = ev.target.closest("[data-go]"); if (b) document.getElementById(b.dataset.go)?.scrollIntoView({ behavior: "smooth" });
 });
+// The picture behind the title: a stop's scene, with its middle (400) at the right of a wide screen or the centre of a phone's
+function fillHero(){
+  document.getElementById("hero-art").innerHTML = `<svg viewBox="${MOBILE ? "235 0 330 220" : "-290 0 953 220"}" preserveAspectRatio="xMidYMin slice">${widen(SCENES["Florence"])}</svg>`;
+}
+document.getElementById("rail").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-go]"); if (b) document.getElementById(b.dataset.go)?.scrollIntoView({ behavior: "smooth" });
+});
 function fillHighlights(){
   const el = document.getElementById("hl-strip"); if (!el) return;
   el.innerHTML = HIGHLIGHTS.map(([name, place, x]) => `<figure class="hl"><svg viewBox="${x} 0 330 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${widen(SCENES[place])}</svg><figcaption>${esc(name)}</figcaption></figure>`).join("");
 }
-fillHighlights(); render(); renderSummary(); fillOptionCosts(); fillStatic();
+fillHero(); fillHighlights(); render(); renderSummary(); fillOptionCosts(); fillStatic();
 document.querySelectorAll(".opt-card").forEach(b => b.addEventListener("click", () => {
   OPT = b.dataset.opt; store.set("firstNight", OPT);
   render(); fit(); renderSummary(); fillOptionCosts();
@@ -700,5 +714,5 @@ root.addEventListener("touchend", e => {
   if (i < 0 || i >= days.length) return;
   DAYSEL[p.name] = days[i]; refresh();
 }, { passive: true });
-MQ.addEventListener?.("change", e => { MOBILE = e.matches; closePicker(); render(); fit(); });
+MQ.addEventListener?.("change", e => { MOBILE = e.matches; closePicker(); fillHero(); render(); fit(); });
 let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { closePicker(); render(); fit(); fitItin(); }, 120); });

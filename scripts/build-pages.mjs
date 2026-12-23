@@ -2,6 +2,9 @@
 // sitemap, from docs/data/site.json. Run with `npm run build:pages` after changing site.json.
 // Needs no `npm install`.
 import { readFileSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
+import { placeMap } from "./place-map.mjs";
+import "../docs/assets/visitor.js"; // the journey, the passport and the tiles, as on the map
+import "../docs/assets/climate.js"; // climateChart: the temperature lines, drawn the same here and on the map
 
 const out = new URL("../docs/", import.meta.url);
 const read = (name) => JSON.parse(readFileSync(new URL(`data/${name}.json`, out), "utf8"));
@@ -20,7 +23,7 @@ const CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 's
 const base = /^https:\/\//.test(site.url || "") ? site.url.replace(/\/*$/, "/") : "";
 const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
 // `up` is the way back to docs/ from the page; `path` is the page's place under it
-function page({ up, path, title, description, index, body, footer, refresh }) {
+function page({ up, path, title, description, index, body, footer, refresh, kind = "", script = "" }) {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -42,7 +45,7 @@ ${base ? `<meta property="og:image" content="${esc(base)}assets/share.png">\n<me
 <link rel="stylesheet" href="${up}assets/styles.css">
 <link rel="stylesheet" href="${up}assets/menu.css">
 </head>
-<body class="page">
+<body class="page${kind ? ` ${kind}` : ""}">
 <header class="app-bar">
   <button type="button" class="menu-btn" id="menu-btn" aria-label="Menu" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <a class="brand" href="${up}"><span class="brand-mark" aria-hidden="true"></span><span>${NAME}</span></a>
@@ -51,11 +54,11 @@ ${base ? `<meta property="og:image" content="${esc(base)}assets/share.png">\n<me
 <main>
 ${body}
 <p class="credits">Country facts: mledoze/countries (${ODBL}). Airports: OurAirports.</p>
-${footer === "short" ? `<p class="credits"><a href="${up}places/">All places</a> · <a href="${up}privacy/">Privacy</a> · <a href="${up}terms/">Terms</a>${emailFoot}</p>` : legal(up)}
+${footer === "short" ? `<p class="credits"><a href="${up}places/">Best places</a> · <a href="${up}scores/">How the scores work</a> · <a href="${up}privacy/">Privacy</a> · <a href="${up}terms/">Terms</a>${emailFoot}</p>` : legal(up)}
 <p class="credits">Also from The Corner: <a href="https://thecornerfc.com/">The Corner FC</a> (football ranks and predictions) · <a href="https://thecornertt.pages.dev/">The Corner TT</a> (table tennis ranking points)</p>
 </main>
 <script src="${up}assets/menu.js"></script>
-</body>
+${[script].flat().filter(Boolean).map((x) => `<script src="${up}assets/${x}"></script>\n`).join("")}</body>
 </html>
 `;
 }
@@ -79,7 +82,7 @@ const contactLine = [mail && `email ${mail}`, trader.address && `write to ${esc(
 
 mkdirSync(new URL("privacy/", out), { recursive: true });
 writeFileSync(new URL("privacy/index.html", out), page({
-  up: "../", path: "privacy/",
+  up: "../", path: "privacy/", kind: "legal",
   title: `Privacy | ${NAME}`,
   description: "What The Corner World keeps about you, why, and how to have it deleted.",
   index: true,
@@ -113,7 +116,7 @@ writeFileSync(new URL("privacy/index.html", out), page({
 ${counter ? `<li><b>Visit counter:</b> every page except a client's own trip page loads Cloudflare Web Analytics, a small script from Cloudflare that counts the visit: which page, the site that sent you (if your browser says), your country, and the kind of browser and device. It sets no cookies, keeps nothing in your browser, and doesn't follow you across sites; we see totals only, never who you are. We use these totals to see how the site is used and which links bring people, which is our legitimate interest (UK GDPR Article 6(1)(f)). There is no advertising, and we set no cookies of our own unless you sign in.</li>` : `<li><b>No analytics:</b> the site has no analytics scripts, no advertising and no cookies of its own. We never see what you click or which places you look at.</li>`}
 <li><b>Hosting:</b> the site is stored on GitHub Pages and reaches you through Cloudflare, which speeds it up and protects it from attacks. Like any web host, both record the internet (IP) address of each visit in their logs, to keep the service running and secure.</li>
 <li><b>Visit counts:</b> Cloudflare gives us totals only: how many visits and page views each day, which pages were opened, and the country visits came from. We never see your IP address or anything else that identifies you. We use these totals to see how the site is used, which is our legitimate interest (UK GDPR Article 6(1)(f)).</li>
-<li><b>Your browser:</b> your choice of light or dark, where you fly from, the places you tick as been to, your About you answers, your guesses and run of days in the mystery country game, whether you hid the monthly email card or have read What's new, and, on a trip page, the changes you make and the page's password (so you aren't asked again) are kept in your own browser's storage (localStorage). They are never sent to us or anyone else, except that your About you answers, the places you tick and your mystery country record go into your account if you sign in. Clearing your browser's site data removes them. If you share your Where I've been map, the link itself lists the places you ticked, so anyone you give it to can see them.</li>
+<li><b>Your browser:</b> your choice of light or dark, where you fly from, the places you tick as been to, your About you answers, your guesses and run of days in the mystery country game, whether you hid the monthly email card, and, on a trip page, the changes you make and the page's password (so you aren't asked again) are kept in your own browser's storage (localStorage). They are never sent to us or anyone else, except that your About you answers, the places you tick and your mystery country record go into your account if you sign in. Clearing your browser's site data removes them. If you share your Where I've been map, the link itself lists the places you ticked, so anyone you give it to can see them.</li>
 <li><b>Links:</b> links to other sites, such as GOV.UK or booking sites, take you to sites with their own privacy notices.</li>
 </ul>
 
@@ -133,7 +136,7 @@ ${counter ? `<li><b>Visit counter:</b> every page except a client's own trip pag
 // docs/assets/plan.js and the travel-plan-client skill: keep them in step.
 mkdirSync(new URL("terms/", out), { recursive: true });
 writeFileSync(new URL("terms/index.html", out), page({
-  up: "../", path: "terms/",
+  up: "../", path: "terms/", kind: "legal",
   title: `Terms | ${NAME}`,
   description: "The terms for The Corner World's trip planning service and for using the site.",
   index: true,
@@ -222,6 +225,7 @@ for (const page of ["plan/index.html", "samples/index.html"]) {
 // Written from the same data files as the map. The overall score here leaves out flights (the map adds them from
 // the visitor's home, which a fixed page can't know), and says so. The trader's address stays on the privacy and
 // terms pages, not repeated on hundreds of these.
+const entry = read("entry"), cities = read("cities");
 const countries = read("countries"), ratings = read("ratings"), activities = read("activities"), weather = read("weather");
 // Warnings (a war, say): Safety is held down while one is on; ratings.json keeps the normal-times score. As in app.js.
 let warnings = {};
@@ -281,12 +285,34 @@ function placeFacts(c) {
   return { parts, likes, overall, w, great, when, warning, normalSafety, todo: activities[c.id] || [] };
 }
 
+// The facts a UK traveller needs first. The visa line is GOV.UK's rule for a British passport (data/entry.json; `npm run
+// check:entry` says when one has changed). The flight is the time in the air for the distance from London. As in app.js.
+const entryDate = new Date(entry.checked).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const adviceOf = (c) => c.advice ?? byId.get(c.within)?.advice;
+const entryRule = (c) => entry.only[c.id] || entry.rules[adviceOf(c)] || null;
+const shade = (n) => (n >= 7.5 ? "sc-4" : n >= 6 ? "sc-3" : n >= 4.5 ? "sc-2" : "sc-1"); // a score's colour, red to green
+const bestOf = (f) => (f.great.length ? monthRanges(f.great) : f.when.length ? f.when[0].replace(/^(.*?) ((?:[A-Z][a-z]{2}.*|All year))$/, "$2") : "");
+
+// The page is written for a visitor from the UK; assets/place.js changes the first two tiles for anyone else
+function glance(c, f) {
+  const names = [...ratings.categories, ...ratings.interests], home = byId.get("GBR");
+  const best = visitor.bestAt(c.id, [...f.parts, ...f.likes].map((v, i) => [names[i], v]).filter(([, v], i) => v != null && i !== ratings.categories.indexOf("Budget friendly")));
+  const list = visitor.tiles({ c, rule: entryRule(c), who: "UK", from: "London", best, trip: entry.against[adviceOf(c)] !== "all" && visitor.journey(home, c) });
+  const tiles = list.map(([key, label, value, more, cls]) => `<div class="gl${cls ? ` ${cls}` : ""}" data-tile="${key}"><dt>${esc(label)}</dt><dd><b>${esc(value)}</b>${more ? `<span>${esc(more)}</span>` : ""}</dd></div>`);
+  const bucket = f.todo.length ? `<div class="gl bucket"><dt>Bucket list</dt><dd><ol>${f.todo.slice(0, 3).map((t) => `<li>${esc(t)}</li>`).join("")}</ol></dd></div>` : "";
+  const first = list.filter(([k]) => k === "visa" || k === "trip").length;
+  tiles.splice(first === 1 ? 2 : first, 0, bucket);
+  return `<dl class="glance" id="glance" data-place="${esc(c.id)}" data-best="${esc(best.join("|"))}"${entry.against[adviceOf(c)] === "all" ? " data-no-trip" : ""}>${tiles.join("")}</dl>`;
+}
+function climate(c, months) {
+  const parts = climateChart(months).map(([tag, attrs, text]) => `<${tag} ${Object.entries(attrs).map(([k, v]) => `${k}="${v}"`).join(" ")}${text ? `>${text}</${tag}>` : "/>"}`).join("");
+  return `<figure class="climate-box"><figcaption>Temperature, °C<span class="cl-key">Great weather</span></figcaption><svg class="climate" viewBox="${climateChart.box}" role="img" aria-label="Average highs and lows in ${esc(c.name)}, month by month. The figures are in the table below.">${parts}</svg></figure>`;
+}
+
 function placePage(c) {
   const f = placeFacts(c), parent = c.within && byId.get(c.within), slug = slugOf.get(c.id);
   const full = parent ? `${c.name}, ${parent.name}` : c.name;
-  const scoreRows = [...ratings.categories.map((name, i) => [name, f.parts[i]]), ...ratings.interests.map((name, i) => [name, f.likes[i]])]
-    .filter(([, v]) => v != null)
-    .map(([name, v]) => `<tr><th scope="row">${esc(name)}</th><td>${v}</td><td>${name === "Safety" && f.normalSafety != null ? `${f.normalSafety} normally` : v >= GREAT ? "Great" : ""}</td></tr>`).join("\n");
+  const bar = (name, v) => `<li><span>${esc(name)}</span><span class="bar" aria-hidden="true"><i class="w${v} ${shade(v)}"></i></span><b>${v}</b></li>`;
   const advice = c.advice ?? parent?.advice;
   const warningBox = f.warning ? `<div class="warning" role="note"><p class="warning-title">⚠ ${esc(f.warning.title)}</p><p>${esc(f.warning.text)}${f.normalSafety != null ? ` Safety is scored ${f.parts[SAFETY]} while it lasts (${f.normalSafety} normally).` : ""}</p>${advice != null ? `<p><a href="https://www.gov.uk/foreign-travel-advice/${esc(advice)}" target="_blank" rel="noopener">Read the UK government's travel advice</a> before you book.</p>` : ""}</div>` : "";
   const weatherRows = (f.w?.m || []).map((m, i) =>
@@ -294,67 +320,63 @@ function placePage(c) {
   const areas = places.filter((p) => p.within === c.id);
   const greatFor = ratings.categories.filter((_, i) => f.parts[i] >= GREAT).concat(ratings.interests.filter((_, i) => f.likes[i] >= GREAT));
   const where = c.town || c.capital;
-  const facts = [
-    parent && ["Part of", `<a href="../${esc(slugOf.get(parent.id))}/">${esc(parent.flag || "")} ${esc(parent.name)}</a>`],
-    where && [c.town ? "Main town" : "Capital", esc(where)],
-    c.subregion && ["Region", esc(c.subregion)],
-    c.currencies?.length && ["Currency", esc(c.currencies.join(", "))],
-    c.languages?.length && ["Languages", esc(c.languages.slice(0, 4).join(", "))],
-  ].filter(Boolean);
   const description = [`${full} scores ${f.overall.toFixed(1)} out of 10 on The Corner World.`,
     f.when.length ? `Best time to visit: ${f.when.join("; ")}.` : "",
-    f.todo.length ? `Top things to do: ${f.todo.slice(0, 2).join("; ")}.` : ""].filter(Boolean).join(" ");
+    f.todo.length ? `Bucket list: ${f.todo.slice(0, 2).join("; ")}.` : ""].filter(Boolean).join(" ");
+  const against = entry.against[adviceOf(c)];
+  const againstBox = against ? `<div class="warning" role="note"><p class="warning-title">⚠ The UK advises against ${against === "all" ? "all" : "all but essential"} travel</p><p><a href="https://www.gov.uk/foreign-travel-advice/${esc(advice)}" target="_blank" rel="noopener">Read why on GOV.UK</a>. Travel insurance may not cover you.</p></div>` : "";
   const body = `
-<p class="back-link"><a href="../">All places</a>${parent ? ` · <a href="../${esc(slugOf.get(parent.id))}/">${esc(parent.name)}</a>` : ""}</p>
-<div class="dest-head"><p class="flag big" aria-hidden="true">${esc(c.flag || "")}</p><div><h1>${esc(c.name)}</h1><p class="lede">${parent ? `${esc(parent.name)} · ` : ""}${esc(c.subregion || c.region || "")}</p></div></div>
-${warningBox}
-<div class="stats">
-  <p class="stat"><span class="stat-v">${f.overall.toFixed(1)}</span><span class="stat-l">out of 10, before flights</span></p>
-  <p class="stat"><span class="stat-v">${esc(f.great.length ? monthRanges(f.great) : "None")}</span><span class="stat-l">great weather</span></p>
+<p class="back-link"><a href="../">Best places</a>${parent ? ` · <a href="../${esc(slugOf.get(parent.id))}/">${esc(parent.name)}</a>` : ""}</p>
+<div class="place-top"><div class="place-col">
+<div class="dest-head"><p class="flag big" aria-hidden="true">${esc(c.flag || "")}</p><div><h1>${esc(c.name)}</h1><p class="lede">${esc([parent ? parent.name : c.subregion || c.region, where && `${c.town ? "main town" : "capital"} ${where}`].filter(Boolean).join(" · "))}</p></div>
+<p class="place-score ${shade(f.overall)}"><b>${f.overall.toFixed(1)}</b><span>out of 10</span></p></div>
+<div class="place-facts">${warningBox}${againstBox}${glance(c, f)}</div>
+<div class="place-do">
+${greatFor.length ? `<h2 class="section">Great for</h2>\n<ul class="tags">${greatFor.map((g) => `<li class="tag">${esc(g)}</li>`).join("")}</ul>` : ""}
+${areas.length ? `<h2 class="section">Explore by area</h2>\n<ul class="tags">${areas.map((a) => `<li><a class="tag" href="../${esc(slugOf.get(a.id))}/">${esc(a.name)}</a></li>`).join("")}</ul>` : ""}
 </div>
-${greatFor.length ? `<p class="great-for">Great for</p>\n<ul class="tags">${greatFor.map((g) => `<li class="tag">${esc(g)}</li>`).join("")}</ul>` : ""}
-<p><a class="primary cta" href="../../#c=${encodeURIComponent(c.id)}">See ${esc(c.name)} on the globe</a></p>
-${f.todo.length ? `<h2 class="section">Top 3 things to do</h2>\n<ol class="top3">${f.todo.map((t) => `<li>${esc(t)}</li>`).join("")}</ol>` : ""}
-<h2 class="section">Best time to visit ${esc(c.name)}</h2>
+</div><div class="place-col">
+<div class="place-pic">${placeMap(c, countries, cities)}<a href="../../#c=${encodeURIComponent(c.id)}">Open on the globe</a></div>
+<div class="place-year">${f.w?.m ? climate(c, f.w.m) : ""}</div>
+</div></div>
+<div class="place-more">
+<section><h2 class="section">Scores out of 10</h2>
+${isChecked(c) ? `<p class="checked-line"><span class="checked">✓ Checked</span> by hand</p>\n` : ""}<ul class="score-bars">${ratings.categories.map((n, i) => bar(n, f.parts[i])).join("")}</ul>
+<ul class="score-bars">${ratings.interests.map((n, i) => (f.likes[i] == null ? "" : bar(n, f.likes[i]))).join("")}</ul>
+<p class="note">Before flights. On the globe, Budget also counts the flight from where you live. <a href="../../scores/">How the scores work</a>.</p></section>
+<section><h2 class="section">Best time to visit ${esc(c.name)}</h2>
 <p>${f.when.length ? esc(f.when.join(" · ")) : "No month has great weather; okay months are marked below."}</p>
 ${weatherRows ? `<table class="place-table"><caption>Average weather${f.w?.at ? ` at ${esc(f.w.at)}` : where ? ` around ${esc(where)}` : ""}, 2015 to 2024</caption>
 <thead><tr><th scope="col">Month</th><th scope="col">High</th><th scope="col">Low</th><th scope="col">Rain</th><th scope="col">Weather</th></tr></thead>
 <tbody>
 ${weatherRows}
-</tbody></table>` : ""}
+</tbody></table>` : ""}</section>
+</div>
+${advice != null ? `<h2 class="section">Before you go</h2>\n<p class="note"><span id="entry-note">Entry rules are for a British citizen passport, from GOV.UK on ${entryDate}.</span> They change, so read the <a href="https://www.gov.uk/foreign-travel-advice/${esc(advice)}" target="_blank" rel="noopener">UK government's travel advice for ${esc(parent ? parent.name : c.name)}</a> before you book.</p>` : ""}
+<div class="place-cta"><p><b>Want ${esc(c.name)} planned for you?</b> Every day hour by hour, every cost added up.</p><a class="primary" href="../../plan/">See what you get</a></div>
 ${emailLine}
-<h2 class="section">Scores out of 10</h2>
-${isChecked(c) ? `<p class="checked-line"><span class="checked">✓ Checked</span> These scores have been checked by hand.</p>\n` : ""}<table class="place-table"><tbody>
-${scoreRows}
-</tbody></table>
-<p class="note">Our own judgement of each category. The overall score is the average of the five categories and the best interest. On the globe, Budget also counts the flights from where you live. <a href="../../scores/">How the scores work</a>.</p>
-${facts.length ? `<h2 class="section">Facts</h2>\n<dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>` : ""}
-${areas.length ? `<h2 class="section">Explore by area</h2>\n<ul class="tags">${areas.map((a) => `<li><a class="tag" href="../${esc(slugOf.get(a.id))}/">${esc(a.name)}</a></li>`).join("")}</ul>` : ""}
-${c.advice != null ? `<h2 class="section">Before you go</h2>\n<p class="note">Read the <a href="https://www.gov.uk/foreign-travel-advice/${esc(c.advice)}" target="_blank" rel="noopener">UK government's travel advice for ${esc(parent ? parent.name : c.name)}</a>.</p>` : ""}
-<h2 class="section">Want it planned for you?</h2>
-<p class="note">A trip page for ${esc(c.name)}: every day hour by hour, every journey timed and every cost added up. <a href="../../plan/">See what you get</a>.</p>
-<p class="credits">Weather: NASA POWER daily readings, 2015 to 2024. Scores and things to do: The Corner World.</p>`;
+<p class="credits">Weather: NASA POWER daily readings, 2015 to 2024. Map: Natural Earth. Entry rules: GOV.UK, Open Government Licence v3.0. Scores and bucket lists: The Corner World.</p>`;
   return page({
-    up: "../../", path: `places/${slug}/`, index: true, body, footer: "short",
+    up: "../../", path: `places/${slug}/`, index: true, body, footer: "short", kind: "wide place", script: ["visitor.js", "place.js"],
     title: `Best time to visit ${full}: weather, things to do and scores | ${NAME}`, description,
   });
 }
 
+// Best places: the countries in order of score, with a part of the world and a name to narrow them. Regions and islands
+// come up when you type (assets/places.js); every link is in the page, so search engines still reach each one.
 function placesIndex() {
-  const byRegion = new Map();
-  for (const c of [...places].sort((a, b) => a.name.localeCompare(b.name))) {
-    const region = (c.within ? byId.get(c.within)?.region : c.region) || "Other";
-    if (!byRegion.has(region)) byRegion.set(region, []);
-    byRegion.get(region).push(c);
-  }
+  const ranked = places.map((c) => ({ c, f: placeFacts(c) })).sort((a, b) => Boolean(a.c.within) - Boolean(b.c.within) || b.f.overall - a.f.overall || a.c.name.localeCompare(b.c.name));
+  const regionOf = (c) => (c.within ? byId.get(c.within)?.region : c.region) || "Other";
+  const regions = [...new Set(ranked.map(({ c }) => regionOf(c)))].filter((x) => !/^Ant|Other/.test(x)).sort();
   const body = `
-<h1>Every place we score</h1>
-<p class="lede">${places.length} countries, regions and islands, each with its best time to visit, top three things to do and scores out of 10.</p>
-${[...byRegion.keys()].sort().map((region) => `<h2 class="section">${esc(region)}</h2>
-<ul class="tags">${byRegion.get(region).map((c) => `<li><a class="tag" href="${esc(slugOf.get(c.id))}/">${esc(c.flag || "")} ${esc(c.name)}${c.within ? `, ${esc(byId.get(c.within)?.name || "")}` : ""}</a></li>`).join("")}</ul>`).join("\n")}`;
-  return page({ up: "../", path: "places/", index: true, body, footer: "short",
-    title: `Every place: best time to visit, things to do and scores | ${NAME}`,
-    description: `The best time to visit, top things to do and scores out of 10 for ${places.length} countries, regions and islands.` });
+<h1>Best places</h1>
+<div class="best-tools"><div class="chips" id="best-where" role="group" aria-label="Part of the world" hidden><button type="button" class="chip" aria-pressed="true" data-where="">Everywhere</button>${regions.map((x) => `<button type="button" class="chip" aria-pressed="false" data-where="${esc(x)}">${esc(x)}</button>`).join("")}</div>
+<input type="search" id="best-find" placeholder="Find a place" aria-label="Find a place" autocomplete="off" hidden></div>
+<ol class="best" id="best">${ranked.map(({ c, f }) => `<li data-where="${esc(regionOf(c))}"${c.within ? " data-area" : ""}><a href="${esc(slugOf.get(c.id))}/"><span class="best-flag" aria-hidden="true">${esc(c.flag || "")}</span><span class="best-name"><b>${esc(c.name)}</b><small>${esc([c.within && byId.get(c.within)?.name, bestOf(f) && `best ${bestOf(f)}`].filter(Boolean).join(" · "))}</small></span><span class="pill-score ${shade(f.overall)}">${f.overall.toFixed(1)}</span></a></li>`).join("\n")}</ol>
+<p class="best-foot"><button type="button" class="small" id="best-all" hidden>Show all</button> <span class="muted" id="best-count" role="status"></span></p>`;
+  return page({ up: "../", path: "places/", index: true, body, footer: "short", kind: "wide", script: "places.js",
+    title: `Best places to visit, ranked by score | ${NAME}`,
+    description: `The best places to visit, ranked out of 10: ${places.length} countries, regions and islands with their best months.` });
 }
 
 rmSync(new URL("places/", out), { recursive: true, force: true }); // places that left the data leave the site
@@ -370,9 +392,21 @@ writeFileSync(new URL("scores/index.html", out), page({
   up: "../", path: "scores/", index: true, footer: "short",
   title: `How the scores work | ${NAME}`,
   description: "How The Corner World scores every country out of 10: the categories, where the scores come from, and what they aren't.",
+  kind: "scores",
   body: `<h1>How the scores work</h1>
-<p class="lede">Every place on the map is scored out of 10 by The Corner World. The scores are judgements, not an average of reviews or the output of a formula. Here is what goes into them.</p>
+<p class="lede">Six marks out of 10. The score is their average.</p>
+${(() => { // Japan, worked through from its own marks, so the sum is always right
+  const c = byId.get("JPN"), f = placeFacts(c), top = Math.max(...f.likes), like = ratings.interests[f.likes.indexOf(top)];
+  const mark = (name, v, note = "") => `<li><b class="${shade(v)}">${v}</b><span>${esc(name)}</span>${note ? `<small>${esc(note)}</small>` : ""}</li>`;
+  const line = [...countriesScored].map((x) => ({ x, v: placeFacts(x).overall })).sort((p, q) => p.v - q.v);
+  const near = (v) => line.reduce((p, q) => (Math.abs(q.v - v) < Math.abs(p.v - v) ? q : p));
+  return `<div class="sum"><p class="sum-name">${esc(c.flag)} ${esc(c.name)}</p><ul class="marks">${["Food", "Activities", "Budget", "Families", "Safety"].map((n, i) => mark(n, f.parts[i])).join("")}${mark("Best at", top, like)}</ul><p class="sum-is"><span>Average</span><b class="${shade(f.overall)}">${f.overall.toFixed(1)}</b></p></div>
+<div class="scale"><div class="scale-line" aria-hidden="true"></div><ul>${[line[0], near(5), near(7), line.at(-1)].map(({ x, v }) => `<li><b>${v.toFixed(1)}</b>${esc(x.flag)} ${esc(x.name)}</li>`).join("")}</ul></div>`;
+})()}
+<ul class="points"><li>Our opinion, not reviews</li><li>Each place judged on what it does best</li><li>Budget includes your flight</li></ul>
+<p><a class="primary cta" href="../">See the globe</a></p>
 
+<details class="full"><summary>Read the full method</summary>
 <h2 class="section">What's scored</h2>
 <p class="note">Each place gets a score from 1 to 10 for five things: ${ratings.categories.map(esc).join(", ")}. It's also scored for ${ratings.interests.length} interests: ${ratings.interests.map((i) => esc(i.toLowerCase())).join(", ")}. A score of ${GREAT} or more makes a place "Great for" that.</p>
 <p class="note">The overall score is the average of six numbers: the five categories and the place's best interest. A country is judged by what it does best, not marked down for having no coast or no mountains.</p>
@@ -398,7 +432,7 @@ writeFileSync(new URL("scores/index.html", out), page({
 
 <h2 class="section">Think one is wrong?</h2>
 <p class="note">Tell us, with the contact details on the <a href="../privacy/">privacy page</a>. Scores change when we learn something new.</p>
-<p><a class="primary cta" href="../">Back to the map</a></p>`,
+</details>`,
 }));
 for (const c of places) {
   mkdirSync(new URL(`places/${slugOf.get(c.id)}/`, out), { recursive: true });
@@ -406,28 +440,15 @@ for (const c of places) {
 }
 console.log(`${places.length} place pages written`);
 
-// ---------- What's new (docs/new/) ----------
-// Newest first. When adding one, change LATEST in docs/assets/menu.js to its date, which puts "New" back in the menu.
-const NEWS = [
-  ["2026-12-23", "Pictures to share", "Your map and your mystery country result now make a picture to send to friends. The result never gives the answer away.", "../#been", "Make your map"],
-  ["2026-12-23", "Tell us about you", "Say where you fly from, what you like, your budget and whether you're taking kids. The globe then shows the places that suit you, best first. You don't need to sign in.", "../#account", "Fill it in"],
-  ["2026-12-23", "Keep a map of where you've been", "Tap a country and it turns blue. It counts them up by continent, and you can share your map.", "../#been", "Start your map"],
-  ["2026-12-23", "Mystery country", "A new country to find every day. Six guesses, and it tells you how far off you are and which way to go.", "../#play", "Play today's"],
-  ["2026-12-23", "Sign in to keep it all", "Your answers, your map and your scores on every phone and computer you use. It's free, and the site works without it.", "../#account", "Your account"],
-];
-rmSync(new URL("new/", out), { recursive: true, force: true });
-mkdirSync(new URL("new/", out), { recursive: true });
-writeFileSync(new URL("new/index.html", out), page({ up: "../", path: "new/", index: true, footer: "short", title: `What's new | ${NAME}`,
-  description: "The latest on The Corner World: places picked to suit you, a map of where you've been and a mystery country to find every day.",
-  body: `<h1>What's new</h1>\n${NEWS.map(([date, title, text, to, link]) => `<article class="news"><p class="muted"><time datetime="${date}">${new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}</time></p>
-<h2>${esc(title)}</h2>
-<p>${esc(text)}</p>
-<p><a class="primary cta" href="${to}">${esc(link)}</a></p></article>`).join("\n")}` }));
-
 // ---------- The old Where to go by month pages ----------
 // Taken off the site 2026-12-23 (owner: not working as it needs to yet). Google and old posts still link to them, so each
 // address goes on to the globe with that month picked. The full pages are in git history at f328f65.
+// What's new went the same day (owner: not needed); its address goes to the globe too.
 rmSync(new URL("where-to-go/", out), { recursive: true, force: true });
+rmSync(new URL("new/", out), { recursive: true, force: true });
+mkdirSync(new URL("new/", out), { recursive: true });
+writeFileSync(new URL("new/index.html", out), page({ up: "../", path: "new/", index: false, footer: "short", refresh: "../",
+  title: `The globe | ${NAME}`, description: "This page has moved to the globe.", body: `<h1>This page has gone</h1>\n<p><a class="primary cta" href="../">See the globe</a></p>` }));
 for (const [folder, up, to, what] of [["", "../", "", "the globe"], ...MONTH_NAMES.map((n, i) => [`${n.toLowerCase()}/`, "../../", `#when=${MONTHS[i].toLowerCase()}`, `${n} on the globe`])]) {
   mkdirSync(new URL(`where-to-go/${folder}`, out), { recursive: true });
   writeFileSync(new URL(`where-to-go/${folder}index.html`, out), page({ up, path: `where-to-go/${folder}`, index: false, footer: "short", refresh: up + to,
@@ -437,7 +458,7 @@ for (const [folder, up, to, what] of [["", "../", "", "the globe"], ...MONTH_NAM
 
 // The sitemap needs full addresses, so it waits for `url` in site.json
 if (base) {
-  const urls = ["", "samples/", "plan/", "privacy/", "terms/", "scores/", "new/", "places/", ...places.map((c) => `places/${slugOf.get(c.id)}/`)];
+  const urls = ["", "samples/", "plan/", "privacy/", "terms/", "scores/", "places/", ...places.map((c) => `places/${slugOf.get(c.id)}/`)];
   writeFileSync(new URL("sitemap.xml", out), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `<url><loc>${esc(base + u)}</loc></url>`).join("\n")}

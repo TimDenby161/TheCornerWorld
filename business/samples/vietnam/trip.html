@@ -421,6 +421,92 @@ span.st{cursor:default}
   .cost-t th,.cost-t td{padding-block:3px}
   .cost-t th small{font-size:10.5px;line-height:1.25}
 }
+/* The look: a picture behind the title and each stop's heading, and one colour per stop that runs through the
+   route, the day list, the costs and the stop's own page. The same in every trip page. */
+:root{--s0:#C2412D;--s1:#0A7892;--s2:#2B7A48;--s3:#8A4FB0;--s4:#A86200;--s5:#3F5FC4;--s6:#B0306E;--s7:#5A6B66;--s:var(--muted)}
+[data-go="p0"],#p0{--s:var(--s0)} [data-go="p1"],#p1{--s:var(--s1)} [data-go="p2"],#p2{--s:var(--s2)} [data-go="p3"],#p3{--s:var(--s3)}
+[data-go="p4"],#p4{--s:var(--s4)} [data-go="p5"],#p5{--s:var(--s5)} [data-go="p6"],#p6{--s:var(--s6)} [data-go="p7"],#p7{--s:var(--s7)}
+.badge{display:inline-grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:var(--s);color:#fff;font:700 12.5px/1 var(--f-body)}
+.art-bg{position:absolute;inset:0}
+.art-bg svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.art-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,16,22,.84),rgba(8,16,22,.66) 38%,rgba(8,16,22,0) 68%)}
+.title-block{position:relative;overflow:hidden;border-radius:20px;color:#fff;isolation:isolate}
+.title-block > .art-bg{z-index:-1}
+.title-block .eyebrow{color:#fff}
+.title-block .sub,.title-block .facts b,.title-block .facts span{color:#fff}
+.title-flags svg{border-color:rgba(255,255,255,.5)}
+.rail{list-style:none;margin:0;padding:0;display:flex}
+.rail li{flex:1;min-width:0;position:relative}
+.rail li + li::before{content:"";position:absolute;top:13px;right:calc(50% + 20px);left:calc(-50% + 20px);height:2px;background:var(--line)}
+.rail button{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:grid;justify-items:center;gap:3px;text-align:center;font-size:12px;color:var(--muted)}
+.rail .badge{width:28px;height:28px;font-size:14px}
+.rail b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 15px/1.2 var(--f-display);color:var(--fg)}
+.rail button:hover b{text-decoration:underline}
+.rail button:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:8px}
+.itin button{grid-template-columns:3px 3.4em minmax(0,1fr)}
+.itin button::before{content:"";align-self:stretch;border-radius:2px;background:var(--s)}
+.split{display:flex;gap:2px;height:14px;margin-top:4px;border-radius:7px;overflow:hidden}
+.split i{flex:var(--n) 1 0;min-width:3px;background:var(--s)}
+.split .fl,.cost-t .fl{--s:var(--flight)}
+.cost .cost-t{flex:none}
+.cost-t th,.cost-t td{vertical-align:middle}
+.cost-t th{position:relative;padding-left:36px}
+.cost-t th .badge{position:absolute;left:0;top:50%;margin-top:-12px}
+.cost-t tr.tot th{padding-left:0}
+.cost-t td{font-size:15px;font-weight:600;color:var(--fg)}
+.cost-t tr.tot td{font-size:19px}
+.fl .badge{color:var(--surface)}
+.place-head{position:relative;overflow:hidden;isolation:isolate;min-height:132px;border-radius:16px;color:#fff}
+.place-head > .art-bg{z-index:-1}
+.ph-in{flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:14px 18px}
+.place-head h2{font-size:clamp(30px,4.4vw,44px);font-weight:800}
+.place-head .badge{width:34px;height:34px;font-size:17px;box-shadow:0 0 0 2px #fff}
+.place-head .country{color:#fff}
+.place-head .pill{color:var(--fg);border-color:transparent}
+.place-head .pill.stay{background:var(--s);color:#fff}
+.dh{border-top:3px solid var(--s)}
+.ev,.seg{background:color-mix(in srgb,var(--c) 25%,var(--surface))}
+.ev.chill,.ev.has-segs{background:transparent}
+.sample-bar .long{display:none}
+@media (min-width:721px){
+  .summary{grid-template-rows:auto auto auto auto 1fr;gap:16px 32px;align-content:start}
+  .summary .sum-left{display:contents}
+  .title-block{grid-column:1/-1;min-height:214px;justify-content:center;padding:18px 26px}
+  .title-block .sub{max-width:44ch;margin-top:8px;font-size:16px}
+  .summary .title-block h1{font-size:clamp(46px,5.2vw,66px);margin:2px 0 6px}
+  .rail{grid-column:1/-1}
+  .hl-strip{grid-column:1}
+  .summary .hl svg{aspect-ratio:4/5}
+  .itin{grid-column:1}
+  .summary .sum-left .hint{grid-column:1;margin:0}
+  .summary .cost{grid-column:2;grid-row:3/6;align-self:start;padding:16px 20px;gap:5px}
+  .cost-t th,.cost-t td{padding-block:4px}
+  .cost-t tr.tot{display:none} /* the total is already the biggest thing on the card */
+}
+@media (min-width:1181px){html body{padding-top:24px} .slide.summary{scroll-margin-top:24px}}
+@media (max-width:720px){
+  html body,html.framed body{padding-top:12px}
+  .slide.summary,.slide.summary .sum-left{scroll-margin-top:12px}
+  .summary .sum-left{gap:14px}
+  .title-block{min-height:clamp(250px,calc(100svh - 490px),380px);justify-content:flex-end;padding:64px 16px 14px}
+  .framed .title-block{padding-top:20px}
+  .title-block > .art-bg::after{background:linear-gradient(0deg,rgba(8,16,22,.9),rgba(8,16,22,.68) 48%,rgba(8,16,22,0) 86%)}
+  .title-block .sub{margin-top:6px;font-size:14px;line-height:1.4}
+  .summary .title-block h1{font-size:min(46px,11.6cqi)}
+  .rail,.hint-desk{display:none}
+  .itin button{grid-template-columns:3px 2.9em minmax(0,1fr);gap:5px}
+  .place-head{min-height:0;border-radius:14px}
+  .place-head > .art-bg::after{background:rgba(8,16,22,.62)}
+  .ph-in{gap:4px 8px;padding:9px 12px}
+  .place-head h2{font-size:25px}
+  .place-head .badge{width:26px;height:26px;font-size:14px}
+  .summary .cost{padding-bottom:64px}
+  .summary .cost > .eyebrow{margin-bottom:10px}
+  .cost .cost-t{flex:1}
+  .place-meta{font-size:11px;letter-spacing:.02em}
+  .cost-t td{font-size:14px}
+  .cost-t tr.tot td{font-size:17px}
+}
 </style>
 
 <div class="wrap">
@@ -428,6 +514,7 @@ span.st{cursor:default}
 <header class="slide summary">
   <div class="sum-left">
     <div class="title-block">
+    <div class="art-bg" id="hero-art" aria-hidden="true"></div>
     <div class="eyebrow">Wed 3 – Thu 18 Mar 2027</div>
     <h1>Vietnam</h1>
     <div class="top-row">
@@ -441,6 +528,7 @@ span.st{cursor:default}
     </div>
     <p class="sub">North to south: Hanoi's street food, a night on Lan Ha Bay, karst country, the imperial city, Hoi An's lanterns and Saigon.</p>
     </div>
+    <ol class="rail" id="rail" aria-label="Stops"></ol>
     <div class="hl-strip" id="hl-strip" aria-label="Highlights"></div>
     <ol class="itin" id="itin" aria-label="Day by day"></ol>
     <p class="hint"><span class="hint-desk">Press <kbd>↓</kbd> for the next slide, <kbd>↑</kbd> to go back.</span></p>
@@ -449,6 +537,7 @@ span.st{cursor:default}
     <div class="eyebrow">Rough cost for 2 people<span id="sum-opt" hidden></span></div>
     <div class="tot-row"><div class="total mono" id="sum-total">£0</div><div class="paid-top"><span>Paid</span><b class="mono" id="sum-paid">£0</b></div><div class="budget" id="sum-budget"></div></div>
     <p class="pp" id="sum-pp"></p>
+    <div class="split" id="split" aria-hidden="true"></div>
     <table class="cost-t"><tbody id="sum-rows"></tbody></table>
   </div>
 </header>
@@ -784,11 +873,18 @@ function paidOf(p, owner, opt = OPT){
   placed(p, opt).forEach(({ a }) => { if (isPaid(`act:${p.name}:${a.id}`)) t += a.meal ? mealCost(p, a) : (a.pp || 0) * PAX + (a.tr || 0); });
   return t;
 }
+// The numbered route under the title, and the bar that shows where the money goes, in the stops' colours
+function paintSummary(vis, rows){
+  document.getElementById("rail").innerHTML = vis.map((p, i) => `<li><button type="button" data-go="p${i}"><span class="badge">${i + 1}</span><b>${esc(p.title || p.name)}</b><span>${esc(pick(p.stay))}</span></button></li>`).join("");
+  document.getElementById("split").innerHTML = `<i class="fl" style="--n:${FLIGHTS}"></i>` + rows.map(r => `<i data-go="p${r.i}" style="--n:${r.v}"></i>`).join("") + `<i style="--n:${EXTRAS}"></i>`;
+  const all = [...document.querySelectorAll("#sum-rows tr:not(.tot)")], mark = (tr, text) => tr.querySelector("th").insertAdjacentHTML("afterbegin", `<span class="badge" aria-hidden="true">${text}</span>`);
+  all[0].classList.add("fl"); mark(all[0], "✈\uFE0E"); mark(all.at(-1), "+");
+}
 function renderSummary(){
   const vis = PLACES.filter(p => !p.only || p.only === OPT);
   const owner = {};
   vis.forEach(p => p.ev.forEach(e => { const k = evStKey(p, e); if (k) owner[k] = p.name; }));
-  const rows = vis.map((p, i) => ({ i, name: p.title || p.name, sub: `${costOf(p).hotel[2]} · ${tierOf(p)} hotel · ${placed(p).filter(x => !x.a.meal).length} activities`, v: placeSum(p), pd: paidOf(p, owner) }));
+  const rows = vis.map((p, i) => ({ i, name: p.title || p.name, sub: `${costOf(p).hotel[2]} · ${tierOf(p)} hotel · ${(n => `${n} activit${n === 1 ? "y" : "ies"}`)(placed(p).filter(x => !x.a.meal).length)}`, v: placeSum(p), pd: paidOf(p, owner) }));
   const total = FLIGHTS + EXTRAS + rows.reduce((a, r) => a + r.v, 0);
   const fPaid = isPaid("flight1") ? FLIGHTS : 0;
   const paidTotal = fPaid + rows.reduce((a, r) => a + r.pd, 0);
@@ -801,9 +897,10 @@ function renderSummary(){
   bel.innerHTML = `Budget <b class="mono">${gbp(BUDGET)}</b> · <b class="mono">${gbp(Math.abs(diff))}</b> ${diff > 0 ? "over" : "under"}`;
   document.getElementById("sum-rows").innerHTML =
     `<tr><th>Flights<small>Vietnam Airlines, direct, one booking</small><small>LHR → HAN Wed 3 Mar · SGN → LHR Thu 18 Mar · about £700 each</small></th><td class="mono">${gbp(FLIGHTS)}</td></tr>` +
-    rows.map(r => `<tr class="place-row" data-go="p${r.i}"><th><span class="num">${String(r.i + 1).padStart(2, "0")}</span><b>${esc(r.name)}</b><small>${esc(r.sub)}</small></th><td class="mono">${gbp(r.v)}</td></tr>`).join("") +
+    rows.map(r => `<tr class="place-row" data-go="p${r.i}"><th><span class="badge">${r.i + 1}</span><b>${esc(r.name)}</b><small>${esc(r.sub)}</small></th><td class="mono">${gbp(r.v)}</td></tr>`).join("") +
     `<tr><th>Fees and extras<small><span title="Data eSIM for Vietnam, 15 days, about £8 each" style="text-decoration:underline dotted;cursor:help">eSIMs x2 - £16</span></small><small><span title="UK passports: no visa for stays up to 45 days (GOV.UK). The passport must be valid for 6 months after arrival." style="text-decoration:underline dotted;cursor:help">Visa - none needed</span></small></th><td class="mono">${gbp(EXTRAS)}</td></tr>` +
     `<tr class="tot"><th>Total for 2</th><td class="mono">${gbp(total)}</td></tr>`;
+  paintSummary(vis, rows);
   document.querySelectorAll("#sum-rows .place-row").forEach(tr => tr.onclick = () => document.getElementById(tr.dataset.go)?.scrollIntoView({ behavior: "smooth" }));
 }
 
@@ -1015,8 +1112,7 @@ function render(){
       `<li class="meals-head"><span>Meals</span><span class="mono">${gbp(mealsOn)} for 2 = Food box</span></li>` +
       mine.filter(a => a.meal).sort((x, y) => x.def[0] - y.def[0] || toMin(x.def[1]) - toMin(y.def[1])).map(row).join("");
     return `<section class="place" id="p${i}" data-pi="${pi}" data-hp="${hp}">
-      <div class="place-head"><span class="num">${String(i+1).padStart(2,"0")}</span><h2>${esc(p.title || p.name)}</h2><span class="country place-meta">${flagFor(p)}<span>${esc(nightsText(p))}${p.tz ? ` (${esc(p.tz)})` : ""}</span></span><span class="facts-row"><span class="pill"><b>Arrive</b> ${esc(pick(p.arrive))}</span><span class="pill stay">${esc(pick(p.stay))}</span></span></div>
-      ${SCENES[p.name] ? `<div class="scene" aria-hidden="true"><svg viewBox="-300 0 1400 220" preserveAspectRatio="xMidYMid slice">${widen(SCENES[p.name])}</svg></div>` : ""}
+      <div class="place-head">${SCENES[p.name] ? `<div class="art-bg" aria-hidden="true"><svg viewBox="${MOBILE ? "-60 0 700 220" : "-300 0 1400 220"}" preserveAspectRatio="xMidYMid slice">${widen(SCENES[p.name])}</svg></div>` : ""}<div class="ph-in"><span class="badge">${i + 1}</span><h2>${esc(p.title || p.name)}</h2><span class="country place-meta">${flagFor(p)}<span>${esc(nightsText(p))}${p.tz ? ` (${esc(p.tz)})` : ""}</span></span><span class="facts-row"><span class="pill"><b>Arrive</b> ${esc(pick(p.arrive))}</span><span class="pill stay">${esc(pick(p.stay))}</span></span></div></div>
       ${costStrip(p)}
       ${tabs}
       <div class="sched-wrap"><div class="sched" style="--cols:${dayIdx.length};--hours:${hours};--hour:${hp}px">${head}${axis}${cols}</div></div>
@@ -1200,11 +1296,18 @@ document.fonts?.ready.then(fitItin);
 document.getElementById("itin")?.addEventListener("click", ev => {
   const b = ev.target.closest("[data-go]"); if (b) document.getElementById(b.dataset.go)?.scrollIntoView({ behavior: "smooth" });
 });
+// The picture behind the title: a stop's scene, with its middle (415) at the right of a wide screen or the centre of a phone's
+function fillHero(){
+  document.getElementById("hero-art").innerHTML = `<svg viewBox="${MOBILE ? "250 0 330 220" : "-275 0 953 220"}" preserveAspectRatio="xMidYMin slice">${widen(SCENES["Lan Ha Bay"])}</svg>`;
+}
+document.getElementById("rail").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-go]"); if (b) document.getElementById(b.dataset.go)?.scrollIntoView({ behavior: "smooth" });
+});
 function fillHighlights(){
   const el = document.getElementById("hl-strip"); if (!el) return;
   el.innerHTML = HIGHLIGHTS.map(([name, place, x]) => `<figure class="hl"><svg viewBox="${x} 0 330 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${widen(SCENES[place])}</svg><figcaption>${esc(name)}</figcaption></figure>`).join("");
 }
-fillHighlights(); render(); renderSummary(); fillOptionCosts(); fillStatic();
+fillHero(); fillHighlights(); render(); renderSummary(); fillOptionCosts(); fillStatic();
 document.querySelectorAll(".opt-card").forEach(b => b.addEventListener("click", () => {
   OPT = b.dataset.opt; store.set("firstNight", OPT);
   render(); fit(); renderSummary(); fillOptionCosts();
@@ -1284,7 +1387,7 @@ root.addEventListener("touchend", e => {
   if (i < 0 || i >= days.length) return;
   DAYSEL[p.name] = days[i]; refresh();
 }, { passive: true });
-MQ.addEventListener?.("change", e => { MOBILE = e.matches; closePicker(); render(); fit(); });
+MQ.addEventListener?.("change", e => { MOBILE = e.matches; closePicker(); fillHero(); render(); fit(); });
 let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { closePicker(); render(); fit(); fitItin(); }, 120); });
 </script>
 

@@ -28,16 +28,16 @@ if (screen && "ResizeObserver" in window) {
   new ResizeObserver(() => screen.style.setProperty("--s", String(screen.clientWidth / 390))).observe(screen);
 }
 
-// The bar at the foot of a phone's screen: shown once the first screen has scrolled away, and hidden
+// The bar at the foot of a phone's screen: shown once the buttons at the top have scrolled away, and hidden
 // again while the form is on screen (it would only point at itself)
 const bar = document.getElementById("sticky-cta");
 if (bar && io) {
   const seen = new Map();
   const watch = new IntersectionObserver(entries => {
     for (const e of entries) seen.set(e.target.id, e.isIntersecting);
-    bar.classList.toggle("show", !seen.get("top") && !seen.get("start"));
+    bar.classList.toggle("show", !seen.get("hero-ctas") && !seen.get("start"));
   });
-  for (const id of ["top", "start"]) { const el = document.getElementById(id); if (el) watch.observe(el); }
+  for (const id of ["hero-ctas", "start"]) { const el = document.getElementById(id); if (el) watch.observe(el); }
 }
 
 function showQuote() {

@@ -37,19 +37,20 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${s
 <circle cx="${size / 2}" cy="${size / 2}" r="${R}" fill="none" stroke="rgba(120,170,230,.35)" stroke-width="2"/></svg>`;
 
 const places = countries.filter((c) => ratings.scores[c.id]).length;
+const logo = readFileSync(new URL("../docs/favicon.svg", import.meta.url), "utf8");
 const html = `<!doctype html><html><head><meta charset="utf-8"><style>
 html,body{margin:0;width:1200px;height:630px;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
 body{background:radial-gradient(circle at 80% 50%,#123a6b 0,#0b1f3a 55%,#08162a 100%);color:#fff;position:relative}
 .globe{position:absolute;right:-40px;top:-5px;filter:drop-shadow(0 0 50px rgba(57,135,229,.45))}
 .wrap{position:absolute;left:72px;top:82px;width:560px}
 .brand{font-size:30px;font-weight:600;display:flex;align-items:center;gap:14px;color:#dce8f7}
-.mark{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,#1baf7a,#2a78d6)}
+.mark svg{width:52px;height:52px;display:block}
 h1{font-size:76px;line-height:1.02;margin:42px 0 24px;letter-spacing:-1.5px}
 p{font-size:30px;line-height:1.35;margin:0;color:#c9d9ee}
 .scale{display:flex;align-items:center;gap:14px;margin-top:42px;font-size:22px;color:#a9bfdc}
 .bar{width:170px;height:12px;border-radius:99px;background:linear-gradient(90deg,#b9443a,#c98232 40%,#bfa944 60%,#25a87c)}
 </style></head><body><div class="globe">${svg}</div><div class="wrap">
-<div class="brand"><span class="mark"></span>The Corner World</div>
+<div class="brand"><span class="mark">${logo}</span>The Corner World</div>
 <h1>Where to go,<br>and when</h1>
 <p>${places} countries, regions and islands scored out of 10, with the best months to go.</p>
 <div class="scale">1<span class="bar"></span>10</div>

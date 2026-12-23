@@ -1,13 +1,13 @@
 /* The trip-planning page (plan/), and the shared parts of the sample-trips page (samples/). Builds on
    styles.css: the same colours, header and theme. One accent colour (blue), no gradients.
-   On a phone the page reads as screens: the promise (the hero fills the first screen), a live trip page
-   in a phone, the prices, what's on the page, how it works, questions, then the form. A bar with
+   The first screen is a blue panel with the promise, the price and a live trip page in a phone. Then the
+   prices, what's on the page, how it works, questions and the form. A bar with
    "Plan my trip" stays at the foot of the screen once the first screen has scrolled away (plan.js). */
 body.plan { display: block; height: auto; min-height: 100%; background: var(--surface-1); overflow-x: hidden; }
 .plan main { max-width: none; padding: 0; }
 .plan .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
 .plan h1, .plan h2, .plan h3 { letter-spacing: -0.02em; }
-.plan section { padding: 96px 0; border-top: 1px solid var(--border); }
+.plan section { padding: 64px 0; border-top: 1px solid var(--border); }
 .plan main > section:first-child { border-top: 0; }
 .plan .eyebrow { margin: 0 0 14px; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--blue-text); }
 .plan .section-title { margin: 0 0 14px; font-size: clamp(30px, 4vw, 44px); line-height: 1.08; font-weight: 800; max-width: 20ch; }
@@ -29,27 +29,24 @@ html:has(body.plan) { scroll-behavior: smooth; }
 .btn-ghost:hover { background: var(--chip-bg); }
 .btn[disabled] { opacity: .5; cursor: not-allowed; }
 
-/* 1. The promise. On a phone it fills the screen below the header (--bar). */
-.plan section.hero { border-top: 0; padding: 0; }
-.hero-inner { display: flex; flex-direction: column; min-height: min(calc(100svh - var(--bar)), 760px); padding-block: 72px 40px; }
-.hero .eyebrow { margin-top: auto; }
-.hero h1 { margin: 0 0 22px; font-size: clamp(44px, 7vw, 84px); line-height: 1; font-weight: 800; letter-spacing: -0.04em; max-width: 12ch; }
-.hero .lede { margin: 0 0 32px; font-size: 20px; line-height: 1.55; color: var(--text-secondary); max-width: 36em; }
+/* 1. The promise beside a live trip page in a phone. The page inside is laid out at a real phone's width (390 by
+   844) and shrunk to fit the screen (plan.js sets --s), so it looks as it would on a phone, not zoomed in. */
+.plan section.hero { border-top: 0; padding: 0; background: #1b62bd; color: #fff; overflow: hidden; }
+.plan .hero-inner { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 24px 72px; padding-block: 24px; }
+.hero h1 { margin: 0 0 18px; font-size: clamp(44px, 6vw, 76px); line-height: 1; font-weight: 800; letter-spacing: -0.04em; max-width: 11ch; }
+.hero .lede { margin: 0 0 28px; font-size: 21px; line-height: 1.45; color: #fff; max-width: 24em; }
 .hero-ctas { display: flex; flex-wrap: wrap; gap: 12px; }
-.proof { display: grid; grid-template-columns: repeat(3, minmax(0, max-content)); gap: 0 40px; margin: 44px 0 auto; padding: 22px 0 0; list-style: none; border-top: 1px solid var(--border); font-size: 14px; color: var(--text-muted); }
-.proof b { display: block; margin-bottom: 2px; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; color: var(--text-primary); }
-.scroll-cue { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; margin-top: 40px; font-size: 14px; font-weight: 600; color: var(--text-muted); text-decoration: none; }
-.scroll-cue::after { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
-.scroll-cue:hover { color: var(--text-primary); }
-
-/* 2. A live trip page in a phone. The page inside is laid out at a real phone's width (390 by 844) and
-   shrunk to fit the screen (plan.js sets --s), so it looks as it would on a phone, not zoomed in. */
-.sample-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "copy phone" "actions phone"; gap: 0 72px; align-items: center; }
-.sample-copy { grid-area: copy; align-self: end; }
-.sample-copy .section-lede { margin-bottom: 28px; }
-.sample-actions { grid-area: actions; align-self: start; display: flex; flex-wrap: wrap; gap: 12px; }
-.phone-col { grid-area: phone; display: flex; justify-content: center; }
-.phone { --w: 330px; position: relative; width: var(--w); padding: 11px; border-radius: 50px; background: #111; box-shadow: 0 0 0 1.5px #3a3a3a inset, 0 30px 60px -30px rgba(11,11,11,.45); }
+.hero .btn-primary { background: #fff; color: #134a92; }
+.hero .btn-primary:hover { background: #e6effb; }
+.hero .btn-ghost { color: #fff; border-color: rgba(255,255,255,.55); }
+.hero .btn-ghost:hover { background: rgba(255,255,255,.12); }
+.hero .btn:focus-visible { outline-color: #fff; }
+.proof { display: grid; grid-template-columns: repeat(3, max-content); gap: 0 36px; margin: 36px 0 0; padding: 0; list-style: none; font-size: 14px; color: #dbe8f9; }
+.proof b { display: block; margin-bottom: 2px; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; color: #fff; }
+.proof b s { color: #dbe8f9; }
+.phone-col { display: grid; justify-items: center; gap: 10px; }
+.live { margin: 0; font-size: 14px; font-weight: 650; }
+.phone { --w: min(340px, calc((100svh - var(--bar) - 112px) * 0.462 + 22px)); position: relative; width: var(--w); padding: 11px; border-radius: 50px; background: #111; box-shadow: 0 0 0 1.5px #3a3a3a inset, 0 30px 60px -30px rgba(11,11,11,.45); }
 .phone::before { content: ""; position: absolute; top: 21px; left: 50%; width: 88px; height: 25px; margin-left: -44px; border-radius: 20px; background: #000; z-index: 2; pointer-events: none; }
 /* The top 47 points of the screen are the phone's status bar, under the camera, as on a real phone */
 .screen { position: relative; aspect-ratio: 390 / 844; border-radius: 40px; overflow: hidden; background: #000; }
@@ -66,7 +63,7 @@ html:has(body.plan) { scroll-behavior: smooth; }
 .price .amt { margin: 0; font-size: 40px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; }
 .price .amt s { margin-right: 8px; font-size: .5em; font-weight: 600; color: var(--text-muted); text-decoration-thickness: 2px; }
 .quote s { margin-right: 6px; font-size: 18px; font-weight: 600; color: var(--text-muted); text-decoration-thickness: 2px; }
-.proof b s, .sticky-cta b s { font-weight: 600; color: var(--text-muted); text-decoration-thickness: 2px; }
+.sticky-cta b s { font-weight: 600; color: var(--text-muted); text-decoration-thickness: 2px; }
 .price .for { margin: 6px 0 18px; color: var(--text-muted); font-size: 14px; }
 .price ul { margin: 0 0 24px; padding: 18px 0 0; list-style: none; display: grid; gap: 10px; flex: 1; align-content: start; border-top: 1px solid var(--border); }
 .price li { display: flex; gap: 10px; line-height: 1.4; font-size: 15px; }
@@ -172,27 +169,26 @@ html:has(body.plan) { scroll-behavior: smooth; }
 
 /* The sample-trips page (samples/) */
 /* Sample */
-.sample-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border-radius: 28px; overflow: hidden; border: 1px solid var(--border); background: var(--surface-1); box-shadow: 0 30px 60px -40px rgba(11,11,11,.5); }
-.sample-card + .sample-card { margin-top: 28px; }
-.sample-card.flip .sample-art { order: 2; }
+.sample-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.sample-card { position: relative; display: grid; grid-template-rows: auto 1fr; border-radius: 22px; overflow: hidden; border: 1px solid var(--border); background: var(--surface-1); box-shadow: 0 30px 60px -40px rgba(11,11,11,.5); }
 .art-vn { background: linear-gradient(180deg, #CFE6E0 0%, #E9F1DC 45%, #F6E3C0 100%) !important; }
 .art-jp { background: linear-gradient(180deg, #9FCBE8 0%, #EAF4F2 75%) !important; }
 .art-it { background: linear-gradient(180deg, #F3B27E 0%, #FDE7CC 70%) !important; }
-.sample-art { position: relative; min-height: 360px; background: linear-gradient(180deg, #FFB86B 0%, #F27A54 38%, #6E4A8C 70%, #22305C 100%); overflow: hidden; }
+.sample-art { position: relative; height: 150px; background: linear-gradient(180deg, #FFB86B 0%, #F27A54 38%, #6E4A8C 70%, #22305C 100%); overflow: hidden; }
 .sample-art svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sample-flags { position: absolute; left: 20px; top: 20px; display: flex; gap: 8px; }
 .sample-flags span { font-size: 28px; line-height: 1; filter: drop-shadow(0 2px 4px rgba(0,0,0,.25)); }
-.sample-body { padding: 36px; }
-.sample-body h3 { margin: 0 0 8px; font-size: 30px; font-weight: 800; }
-.sample-body > p { margin: 0 0 22px; color: var(--text-secondary); line-height: 1.55; }
-.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0 0 22px; }
-.stats div { padding: 12px; border-radius: 14px; background: var(--page-plane); border: 1px solid var(--border); }
-.stats b { display: block; font-size: clamp(20px, 2.4vw, 26px); font-weight: 800; font-variant-numeric: tabular-nums; }
-.stats span { font-size: 13px; color: var(--text-muted); }
-.route { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 26px; padding: 0; list-style: none; font-size: 14px; }
-.route li { padding: 4px 10px; border-radius: 999px; background: var(--chip-bg); }
-.route li + li::before { content: "→ "; color: var(--text-muted); }
-.try { margin: 14px 0 0; font-size: 14px; color: var(--text-muted); }
+.sample-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; align-items: end; gap: 0 16px; padding: 16px 20px 18px; }
+.sample-body > :is(h3, p) { grid-column: 1 / -1; }
+.sample-body h3 { margin: 0 0 4px; font-size: 23px; font-weight: 800; }
+.sample-body > p { margin: 0 0 12px; font-size: 14.5px; color: var(--text-secondary); line-height: 1.45; }
+/* The whole card opens the trip */
+.sample-body .btn { min-height: 44px; padding: 0 18px; font-size: 15px; }
+.sample-body .btn::after { content: ""; position: absolute; inset: 0; }
+.sample-card:hover { border-color: var(--blue); }
+.stats { display: flex; gap: 18px; }
+.stats b { display: block; font-size: 19px; line-height: 1.2; font-weight: 800; font-variant-numeric: tabular-nums; }
+.stats span { font-size: 12.5px; color: var(--text-muted); }
 
 /* The bar at the foot of a phone's screen, once the first screen has gone: the price and Plan my trip */
 .sticky-cta { display: none; }
@@ -216,41 +212,26 @@ html:has(body.plan) { scroll-behavior: smooth; }
 }
 
 @media (max-width: 960px) {
-  .sample-grid { grid-template-columns: 1fr; grid-template-areas: "copy" "phone" "actions"; gap: 0; }
-  .sample-copy { align-self: auto; }
-  .sample-actions { margin-top: 28px; justify-content: center; }
+  .plan .hero-inner { grid-template-columns: minmax(0, 1fr); }
   .price-grid { grid-template-columns: 1fr; max-width: 520px; }
   .feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .sample-card { grid-template-columns: 1fr; }
-  .sample-art { min-height: 220px; }
-  .sample-card.flip .sample-art { order: 0; }
 }
 @media (max-width: 640px) {
   .plan .wrap { padding: 0 20px; }
-  .plan section { padding: 64px 0; }
+  .plan section { padding: 44px 0; }
   .plan .section-title { font-size: 30px; }
   .plan .section-lede { font-size: 17px; margin-bottom: 28px; }
-  /* The first screen: exactly the phone's screen below the header */
-  .plan .hero-inner { min-height: calc(100svh - var(--bar) - env(safe-area-inset-top)); padding-block: 32px 20px; }
-  .hero .eyebrow { margin-top: 0; }
-  .hero h1 { font-size: 44px; line-height: 1.02; margin-bottom: 18px; }
-  .hero .lede { font-size: 17px; margin-bottom: 28px; }
-  .hero-ctas { flex-direction: column; }
-  .hero-ctas .btn { width: 100%; }
-  .proof { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 12px; margin-top: 32px; font-size: 12.5px; }
-  .proof b { font-size: 17px; }
-  .scroll-cue { align-self: center; margin-top: 24px; }
-  /* The second screen: the heading and a phone as tall as the rest of the screen allows */
-  .plan section.sample { padding: 36px 0 44px; }
-  .sample-copy { text-align: center; }
-  .sample-copy .section-title, .sample-copy .section-lede { margin-inline: auto; }
-  .sample-copy .section-lede { margin-bottom: 22px; font-size: 16px; }
-  .phone { --w: min(300px, calc((100svh - var(--bar) - 230px) * 0.462 + 22px)); padding: 9px; border-radius: 44px; }
+  .plan .hero-inner { padding-block: 24px 32px; gap: 22px; }
+  .hero h1 { font-size: 41px; line-height: 1.02; margin-bottom: 12px; }
+  .hero .lede { font-size: 17px; margin-bottom: 18px; }
+  .hero-ctas { flex-wrap: nowrap; gap: 8px; }
+  .hero-ctas .btn { flex: 1 1 auto; min-height: 48px; padding: 0 12px; font-size: 15px; }
+  .proof { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 12px; margin-top: 18px; font-size: 12.5px; }
+  .proof b { font-size: 16px; }
+  .phone { --w: min(300px, calc((100svh - var(--bar) - 130px) * 0.462 + 22px)); padding: 9px; border-radius: 44px; }
   .phone::before { top: 17px; width: 76px; height: 22px; margin-left: -38px; }
   .screen { border-radius: 36px; }
-  .sample-actions { flex-direction: column; }
-  .sample-actions .btn { width: 100%; }
   .price { padding: 22px; }
   .price.pop { padding: 21px; }
   .price .amt { font-size: 34px; }
@@ -285,20 +266,18 @@ html:has(body.plan) { scroll-behavior: smooth; }
   .samples #sample .section-title { font-size: 26px; margin: 0 0 6px; }
   .samples #sample .section-title { margin-bottom: 14px; }
   .samples #sample .section-lede { display: none; }
-  .samples .sample-card { position: relative; grid-template-columns: 76px minmax(0, 1fr); border-radius: 18px; box-shadow: 0 12px 28px -22px rgba(11,11,11,.5); }
-  .samples .sample-card + .sample-card { margin-top: 10px; }
-  .samples .sample-art { min-height: 0; }
+  .samples .sample-card { grid-template-rows: none; grid-template-columns: 96px minmax(0, 1fr); border-radius: 18px; box-shadow: 0 12px 28px -22px rgba(11,11,11,.5); }
+  .samples .sample-art { height: auto; }
   .samples .sample-flags { left: 8px; top: 8px; gap: 3px; flex-wrap: wrap; }
   .samples .sample-flags span { font-size: 15px; }
   .samples .sample-body { padding: 10px 34px 10px 14px; }
   .samples .sample-card::after { content: "\203A"; position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-size: 26px; line-height: 1; color: var(--text-muted); pointer-events: none; }
   .samples .sample-body h3 { font-size: 17px; margin: 0 0 3px; }
-  .samples .sample-body > p:not(.try) { display: none; }
+  .samples .sample-body > p { display: none; }
   .samples .stats { display: flex; flex-wrap: wrap; gap: 0 10px; margin: 0; }
   .samples .stats div { padding: 0; border: 0; background: none; }
   .samples .stats b { display: inline; margin-right: 3px; font-size: 13px; }
   .samples .stats span { font-size: 12.5px; }
-  .samples .route, .samples .try { display: none; }
   .samples .sample-body .btn { position: static; display: block; height: 0; min-height: 0; padding: 0; overflow: hidden; border: 0; box-shadow: none; }
   .samples .sample-body .btn::after { content: ""; position: absolute; inset: 0; }
   .samples .sample-body .btn:hover { transform: none; }
@@ -318,7 +297,16 @@ html:has(body.plan) { scroll-behavior: smooth; }
   .samples main { display: flex; flex-direction: column; min-height: calc(100svh - var(--bar) - env(safe-area-inset-top)); }
   .samples section#sample { flex: 1; display: flex; }
   .samples section#sample > .wrap { flex: 1; display: flex; flex-direction: column; width: 100%; }
-  .samples .sample-card { flex: 1 1 0; min-height: 76px; }
-  .samples .sample-body { display: flex; flex-direction: column; justify-content: center; }
+  .samples .sample-list { flex: 1; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; gap: 10px; }
+  .samples .sample-card { min-height: 76px; }
+  .samples .sample-body { display: flex; flex-direction: column; align-items: stretch; justify-content: center; }
   .samples section.made-cta { padding: 0 0 calc(env(safe-area-inset-bottom) + 16px); }
 }
+@media (min-width: 641px) {
+  .samples section#sample { padding: 28px 0 24px; }
+  .samples #sample .eyebrow { display: none; }
+  .samples #sample .section-title { max-width: none; margin-bottom: 4px; font-size: 34px; }
+  .samples #sample .section-lede { margin-bottom: 18px; font-size: 16px; max-width: none; }
+}
+/* The cards' pictures are wide and low here, so show the middle of each, not its foreground */
+@media (min-width: 641px) { .samples .sample-art { height: 160px; } .samples .sample-art svg { inset: auto 0 -50px; height: calc(100% + 50px); } }

@@ -152,6 +152,24 @@ for (const partner of site.partners || []) if (!/^https:\/\//.test(partner.url |
   for (const id of ratings.checked || []) if (!ratings.scores?.[id]) fail(file, `${id} is marked checked but has no scores`);
 }
 
+// What each passport needs (scripts/build-visas.mjs writes them): a file for every home the time zone can give, each rule
+// one that visitor.js can put into words
+{
+  await import("../docs/assets/visitor.js");
+  const dir = join(docs, "data/visa"), byId = new Map(JSON.parse(readFileSync(join(docs, "data/countries.json"), "utf8")).map((c) => [c.id, c]));
+  for (const id of new Set(Object.values(visitor.ZONES))) {
+    const home = byId.get(id), passport = home && visitor.passportOf(home);
+    if (home && passport !== "GBR" && !existsSync(join(dir, `${passport}.json`))) fail(dir, `no rules for a passport from ${home.name} (${passport})`);
+  }
+  for (const file of files(dir, [".json"])) {
+    const visas = JSON.parse(readFileSync(file, "utf8"));
+    if (!visas.who) fail(file, "needs the passport's name");
+    for (const id of Object.keys(visas.to)) {
+      try { if (byId.has(id)) visitor.rule(visas, "", byId.get(id)); } catch { fail(file, `${id}: "${visas.to[id]}" isn't a rule visitor.js knows`); }
+    }
+  }
+}
+
 for (const warning of warnings) console.warn(`WARN  ${warning}`);
 if (failures.length) {
   for (const failure of failures.slice(0, 40)) console.error(`FAIL  ${failure}`);

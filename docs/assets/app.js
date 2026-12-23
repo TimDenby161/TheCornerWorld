@@ -2,7 +2,7 @@
 // The globe itself (drawing, dragging, zooming) is assets/globe.js.
 // Data: data/world.json (map shapes), data/countries.json (basic facts, both built by
 // scripts/build-data.mjs) and data/site.json (settings).
-// Top 3 things to do in each country: data/activities.json (hand-written).
+// The bucket list for each country: three things to do: data/activities.json (hand-written).
 // The main cities for visitors in each country, each with its top 3: data/cities.json (hand-written).
 // The weather month by month: data/weather.json (built by scripts/build-weather.mjs).
 // Scores out of 10 for each country: data/ratings.json (hand-written, or with npm run rate).
@@ -29,7 +29,7 @@ const panel = $("#panel"), stage = $("#globe"), sheet = $("#sheet"), tip = $("#t
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const phone = matchMedia("(max-width: 820px)");
 
-let countries = [], byId = new Map(), ratings = { categories: [], interests: [], scores: {} }, activities = {}, weather = {}, site = { partners: [] }, warnings = {}, lgbt = { laws: {} };
+let countries = [], byId = new Map(), ratings = { categories: [], interests: [], scores: {} }, activities = {}, weather = {}, site = { partners: [] }, warnings = {}, lgbt = { laws: {} }, entry = { rules: {}, only: {}, against: {} };
 // Cities by country id: [{ id, name, lat, lng, todo, country }], in order of importance, and every city by id
 let cities = {};
 const cityById = new Map();
@@ -43,59 +43,10 @@ const cityById = new Map();
 // look up an IP address) and the visitor can change it under "Flying from" in Your account; their choice is kept in the browser.
 const BUDGET = 2; // where Budget friendly is among the categories
 const HOME_KEY = "tcw.home";
-// Time zone to home (a country, or a state where a country's are on the map)
-const ZONES = {
-  "Europe/London": "GBR", "Europe/Belfast": "GBR", "Europe/Dublin": "IRL", "Europe/Paris": "FRA", "Europe/Berlin": "DEU", "Europe/Madrid": "ESP",
-  "Europe/Lisbon": "PRT", "Europe/Rome": "ITA", "Europe/Amsterdam": "NLD", "Europe/Brussels": "BEL", "Europe/Luxembourg": "LUX", "Europe/Zurich": "CHE",
-  "Europe/Vienna": "AUT", "Europe/Prague": "CZE", "Europe/Warsaw": "POL", "Europe/Budapest": "HUN", "Europe/Bratislava": "SVK", "Europe/Ljubljana": "SVN",
-  "Europe/Zagreb": "HRV", "Europe/Belgrade": "SRB", "Europe/Sarajevo": "BIH", "Europe/Skopje": "MKD", "Europe/Tirane": "ALB", "Europe/Podgorica": "MNE",
-  "Europe/Athens": "GRC", "Europe/Sofia": "BGR", "Europe/Bucharest": "ROU", "Europe/Chisinau": "MDA", "Europe/Kiev": "UKR", "Europe/Kyiv": "UKR",
-  "Europe/Minsk": "BLR", "Europe/Vilnius": "LTU", "Europe/Riga": "LVA", "Europe/Tallinn": "EST", "Europe/Helsinki": "FIN", "Europe/Stockholm": "SWE",
-  "Europe/Oslo": "NOR", "Europe/Copenhagen": "DNK", "Atlantic/Reykjavik": "ISL", "Europe/Malta": "MLT", "Asia/Nicosia": "CYP", "Europe/Istanbul": "TUR",
-  "Europe/Moscow": "RUS", "Atlantic/Canary": "ES-GCA", "Atlantic/Madeira": "PT-30", "Atlantic/Azores": "PT-20",
-  "America/New_York": "US-NY", "America/Detroit": "US-MI", "America/Indiana/Indianapolis": "US-IN", "America/Kentucky/Louisville": "US-KY",
-  "America/Chicago": "US-IL", "America/Denver": "US-CO", "America/Boise": "US-ID", "America/Phoenix": "US-AZ", "America/Los_Angeles": "US-CA",
-  "America/Anchorage": "US-AK", "Pacific/Honolulu": "US-HI",
-  "America/Toronto": "CA-ON", "America/Montreal": "CA-QC", "America/Vancouver": "CA-BC", "America/Edmonton": "CA-AB", "America/Winnipeg": "CA-MB",
-  "America/Regina": "CA-SK", "America/Halifax": "CA-NS", "America/St_Johns": "CA-NL", "America/Moncton": "CA-NB",
-  "America/Mexico_City": "MEX", "America/Cancun": "MEX", "America/Monterrey": "MEX", "America/Tijuana": "MEX", "America/Guatemala": "GTM",
-  "America/Belize": "BLZ", "America/El_Salvador": "SLV", "America/Tegucigalpa": "HND", "America/Managua": "NIC", "America/Costa_Rica": "CRI",
-  "America/Panama": "PAN", "America/Havana": "CUB", "America/Jamaica": "JAM", "America/Santo_Domingo": "DOM", "America/Puerto_Rico": "PRI",
-  "America/Port_of_Spain": "TTO", "America/Barbados": "BRB", "America/Bogota": "COL", "America/Caracas": "VEN", "America/Lima": "PER",
-  "America/Guayaquil": "ECU", "America/La_Paz": "BOL", "America/Santiago": "CHL", "America/Argentina/Buenos_Aires": "ARG", "America/Buenos_Aires": "ARG",
-  "America/Montevideo": "URY", "America/Asuncion": "PRY", "America/Sao_Paulo": "BRA", "America/Fortaleza": "BRA", "America/Manaus": "BRA",
-  "Africa/Casablanca": "MAR", "Africa/Algiers": "DZA", "Africa/Tunis": "TUN", "Africa/Cairo": "EGY", "Africa/Lagos": "NGA", "Africa/Accra": "GHA",
-  "Africa/Dakar": "SEN", "Africa/Abidjan": "CIV", "Africa/Nairobi": "KEN", "Africa/Addis_Ababa": "ETH", "Africa/Dar_es_Salaam": "TZA",
-  "Africa/Kampala": "UGA", "Africa/Kigali": "RWA", "Africa/Lusaka": "ZMB", "Africa/Harare": "ZWE", "Africa/Maputo": "MOZ", "Africa/Windhoek": "NAM",
-  "Africa/Gaborone": "BWA", "Africa/Johannesburg": "ZAF", "Indian/Mauritius": "MUS", "Indian/Antananarivo": "MDG",
-  "Asia/Dubai": "ARE", "Asia/Qatar": "QAT", "Asia/Bahrain": "BHR", "Asia/Kuwait": "KWT", "Asia/Riyadh": "SAU", "Asia/Muscat": "OMN",
-  "Asia/Amman": "JOR", "Asia/Beirut": "LBN", "Asia/Jerusalem": "ISR", "Asia/Baghdad": "IRQ", "Asia/Tehran": "IRN", "Asia/Tbilisi": "GEO",
-  "Asia/Yerevan": "ARM", "Asia/Baku": "AZE", "Asia/Almaty": "KAZ", "Asia/Tashkent": "UZB", "Asia/Bishkek": "KGZ", "Asia/Karachi": "PAK",
-  "Asia/Kabul": "AFG", "Asia/Kolkata": "IND", "Asia/Calcutta": "IND", "Asia/Kathmandu": "NPL", "Asia/Dhaka": "BGD", "Asia/Colombo": "LKA",
-  "Indian/Maldives": "MDV", "Asia/Thimphu": "BTN", "Asia/Yangon": "MMR", "Asia/Bangkok": "THA", "Asia/Vientiane": "LAO", "Asia/Phnom_Penh": "KHM",
-  "Asia/Ho_Chi_Minh": "VNM", "Asia/Saigon": "VNM", "Asia/Kuala_Lumpur": "MY-PM", "Asia/Kuching": "MY-EM", "Asia/Singapore": "SGP",
-  "Asia/Jakarta": "ID-JW", "Asia/Makassar": "ID-BA", "Asia/Manila": "PHL", "Asia/Shanghai": "CHN", "Asia/Hong_Kong": "HKG", "Asia/Macau": "MAC",
-  "Asia/Taipei": "TWN", "Asia/Seoul": "KOR", "Asia/Tokyo": "JPN", "Asia/Ulaanbaatar": "MNG", "Asia/Novosibirsk": "RUS", "Asia/Yekaterinburg": "RUS",
-  "Asia/Vladivostok": "RUS",
-  "Australia/Sydney": "AU-NSW", "Australia/Melbourne": "AU-VIC", "Australia/Brisbane": "AU-QLD", "Australia/Perth": "AU-WA",
-  "Australia/Adelaide": "AU-SA", "Australia/Hobart": "AU-TAS", "Australia/Darwin": "AU-NT", "Australia/Canberra": "AU-ACT",
-  "Pacific/Auckland": "NZL", "Pacific/Fiji": "FJI", "Pacific/Tahiti": "PYF", "Pacific/Guam": "GUM",
-};
-// Where people fly from and to in countries whose middle is far from their main airports (lat, lng, and a
-// name for the place). Other places use the middle of their shape.
-const HUBS = {
-  GBR: [51.5, -0.1, "London"], RUS: [55.8, 37.6, "Moscow"], CAN: [43.7, -79.4, "Toronto"], AUS: [-33.9, 151.2, "Sydney"],
-  CHN: [31.2, 121.5, "Shanghai"], BRA: [-23.5, -46.6, "São Paulo"], USA: [40.7, -74, "New York"], CHL: [-33.4, -70.7, "Santiago"],
-  ARG: [-34.6, -58.4, "Buenos Aires"], NOR: [59.9, 10.8, "Oslo"], SWE: [59.3, 18.1, "Stockholm"], FIN: [60.2, 24.9, "Helsinki"],
-  IDN: [-8.4, 115.2, "Bali"], KAZ: [43.2, 76.9, "Almaty"], EGY: [30, 31.2, "Cairo"], ZAF: [-33.9, 18.4, "Cape Town"], NZL: [-36.8, 174.8, "Auckland"],
-};
-// Names that read with "the" in front
-const THE = new Set(["USA", "NLD", "PHL", "ARE", "BHS", "GMB", "CZE", "DOM", "CAF", "COD", "MDV", "SYC", "SLB", "MHL", "COM", "CYM", "VGB", "VIR", "TCA", "FRO", "FLK"]);
 // Flight score by distance (km): short hops score 10, the other side of the world 2
 const FLIGHT_STEPS = [[0, 10], [1000, 9.5], [2500, 8], [5000, 6.5], [8000, 5], [11000, 3.5], [14000, 2.5], [17000, 2]];
 
-const where = (c) => (HUBS[c.id] ? { lat: HUBS[c.id][0], lng: HUBS[c.id][1] } : { lat: c.lat, lng: c.lng });
-const homeName = (c) => HUBS[c.id]?.[2] || (THE.has(c.id) ? `the ${c.name}` : c.name);
+const { ZONES, where, homeName } = visitor; // assets/visitor.js
 
 function guessHome() {
   try { const kept = localStorage.getItem(HOME_KEY); if (byId.has(kept)) return kept; } catch { /* storage blocked */ }
@@ -105,12 +56,14 @@ function guessHome() {
 }
 function setHome(id) {
   state.home = id;
+  loadPassport();
   scoreCache.clear();
   try { localStorage.setItem(HOME_KEY, id); } catch { /* storage blocked: lasts for this visit */ }
 }
 function forgetHome() {
   try { localStorage.removeItem(HOME_KEY); } catch { /* storage blocked */ }
   state.home = guessHome();
+  loadPassport();
   scoreCache.clear();
 }
 
@@ -228,7 +181,7 @@ function scoreBadge(score, colour, value = score.overall, title = `Scores ${scor
   return badge;
 }
 let globe = null, play = null, account = null; // the mystery country and Where I've been (assets/play.js); signing in (assets/account.js)
-const state = { home: "GBR", info: "todo", view: null, cameFrom: null, selected: null, city: null, query: "", sort: "score", month: 0, hot: false, lgbt: false, region: "", great: new Set(), likes: new Set(), scroll: 0 };
+const state = { home: "GBR", info: "overview", more: false, view: null, cameFrom: null, selected: null, city: null, query: "", sort: "score", month: 0, hot: false, lgbt: false, region: "", great: new Set(), likes: new Set(), scroll: 0 };
 
 // ---------- just for you, kept in this browser ----------
 
@@ -744,9 +697,10 @@ async function surprise() {
 // ---------- the panel, and the sheet it sits in on a phone ----------
 
 // On a phone the panel is a sheet over the map that rests at three heights
-// Half is tall enough for all the filters (measured in renderDiscover), from 47% to 62% of the screen
+// Half is tall enough for the filters and the search box (measured in renderDiscover), which leaves the globe the rest of the screen, or
+// for the facts on a place (renderDestination): up to 62% of the screen
 let filtersFit = 0;
-const SNAPS = { peek: () => 124, half: () => Math.round(clamp(filtersFit, innerHeight * 0.47, innerHeight * 0.62)), full: () => innerHeight - 72 };
+const SNAPS = { peek: () => 124, half: () => Math.round(clamp(filtersFit, innerHeight * (state.selected || state.view ? 0.47 : 0.3), innerHeight * 0.62)), full: () => innerHeight - 72 };
 let snap = "half";
 
 function setSnap(name, animate = true) {
@@ -762,7 +716,7 @@ function setInsets(animate) {
   if (!globe) return;
   const box = stage.getBoundingClientRect();
   if (phone.matches) globe.insets({ top: 58, left: 0, right: 0, bottom: Math.min(SNAPS[snap](), box.height * 0.5) + 46 }, animate);
-  else globe.insets({ top: 70, left: 8, right: box.right - sheet.getBoundingClientRect().left + 8, bottom: 80 }, animate);
+  else globe.insets({ top: 26, left: 8, right: box.right - sheet.getBoundingClientRect().left + 8, bottom: 70 }, animate);
 }
 
 function sheetDrag() {
@@ -809,7 +763,7 @@ function select(id, opts = {}) {
   writeAddress();
   paint();
   render();
-  if (phone.matches && snap !== "half") setSnap("half");
+  if (phone.matches) setSnap("half");
 }
 
 // Back from a state goes to its country; back from a country goes to them all
@@ -879,50 +833,57 @@ function renderDiscover() {
     return btn;
   };
 
-  const when = h("span", { class: "group-value" });
-  syncs.push(() => { when.textContent = state.month ? MONTHS_LONG[state.month - 1] : "Any month"; });
-  const months = h("div", { class: "month-bar", role: "group", "aria-label": "A good month to go" }, MONTHS.map((m, i) =>
-    toggle(m.charAt(0), () => state.month === i + 1, () => { state.month = state.month === i + 1 ? 0 : i + 1; },
-      { class: i + 1 === thisMonth ? "now" : "", title: MONTHS_LONG[i], "aria-label": MONTHS_LONG[i] })));
-  const where = h("div", { class: "chips one-line", role: "group", "aria-label": "Part of the world" }, regions.map((r) =>
-    toggle(r, () => state.region === r, () => {
-      state.region = state.region === r ? "" : r;
-      if (state.region) { hideHint(); globe.flyTo(REGIONS[r]); }
-    }, { class: "chip" })));
-  // Great for: the categories, the interests and hot weather in one grid, five to a row (5, 5, 4, with room for one more)
-  const greatChip = (label, i) => toggle(label, () => state.great.has(i), () => { if (state.great.has(i)) state.great.delete(i); else state.great.add(i); },
-    { class: "chip", title: `${ratings.categories[i] || label}: ${GREAT} or more out of 10` });
-  const likeChip = (label, i) => toggle(label, () => state.likes.has(i), () => { if (state.likes.has(i)) state.likes.delete(i); else state.likes.add(i); },
-    { class: "chip", title: `${label}: ${GREAT} or more out of 10` });
-  const hotChip = toggle(`Hot ${HOT}°+`, () => state.hot, () => { state.hot = !state.hot; },
+  // Where and When are the phone's own pickers, so they take one line and open big
+  const picker = (label, options, value, pick) => {
+    const box = h("select", { class: "pick-one", "aria-label": label, onchange: () => { pick(box.value); refresh(); } }, options.map(([v, text]) => h("option", { value: v, text })));
+    syncs.push(() => { box.value = value(); box.classList.toggle("on", Boolean(Number(box.value) || (box.value && box.value !== "0"))); });
+    return box;
+  };
+  const where = picker("Part of the world", [["", "Anywhere"], ...regions.map((r) => [r, r])], () => state.region, (v) => {
+    state.region = v;
+    if (v) { hideHint(); globe.flyTo(REGIONS[v]); }
+  });
+  const when = picker("A good month to go", [["0", "Any month"], ...MONTHS_LONG.map((m, i) => [String(i + 1), i + 1 === thisMonth ? `${m} (now)` : m])], () => String(state.month), (v) => { state.month = Number(v); });
+  // The five things people most often look for are always there; the rest are behind More
+  const flip = (set, i) => { if (set.has(i)) set.delete(i); else set.add(i); };
+  const greatChip = (label) => { const i = GREAT_LABELS.indexOf(label); return toggle(label, () => state.great.has(i), () => flip(state.great, i), { class: "chip", title: `${ratings.categories[i] || label}: ${GREAT} or more out of 10` }); };
+  const likeChip = (label) => { const i = ratings.interests.indexOf(label); return toggle(label, () => state.likes.has(i), () => flip(state.likes, i), { class: "chip", title: `${label}: ${GREAT} or more out of 10` }); };
+  const hotChip = toggle("Hot", () => state.hot, () => { state.hot = !state.hot; },
     { class: "chip", title: `Hot weather: average highs of ${HOT} °C or more in the month chosen (with no month chosen, for at least ${HOT_MONTHS} months of the year)` });
   const lgbtChip = Object.keys(lgbt.laws).length > 0 && toggle("LGBT+", () => state.lgbt, () => { state.lgbt = !state.lgbt; },
     { class: "chip", title: "LGBT+ friendly by law: same-sex couples can marry or register a partnership, and no law punishes LGBT+ people" });
-  const great = h("div", { class: "chips grid5", role: "group", "aria-label": `Great for: scores ${GREAT} or more` },
-    GREAT_LABELS.map(greatChip), ratings.interests.map(likeChip), hotChip, lgbtChip);
-
-  const group = (label, value, ...body) => h("div", { class: "group" }, h("p", { class: "group-label" }, label, value), ...body);
-  // For you: what the answers in Your account are doing here, a switch for them, and the way to change them
-  const youLine = h("span", { class: "you-line" });
-  const youBtn = h("button", { type: "button", class: "you-btn", onclick: () => openView("account") });
-  const youOn = toggle("On", () => quiz.on, () => about.set("on", !quiz.on), { class: "chip you-on", "aria-label": "Use my answers" });
+  const FIRST = ["Food", "Budget", "Families"];
+  const later = { great: GREAT_LABELS.filter((l) => !FIRST.includes(l)), likes: ratings.interests.filter((l) => l !== "Beaches") };
+  const rest = h("div", { class: "chips grid3 more-chips", id: "more-filters", role: "group", "aria-label": "More filters" }, later.great.map(greatChip), later.likes.map(likeChip), lgbtChip,
+    h("div", { class: "sort", id: "sort", role: "group", "aria-label": "Order" }, [["score", "Top rated"], ["name", "A to Z"]].map(([key, label]) =>
+      h("button", { type: "button", "data-sort": key, "aria-pressed": String(state.sort === key), text: label, onclick: () => { state.sort = key; renderResults(); writeAddress(); } }))));
+  const fit = () => {
+    if (!phone.matches || !filters.isConnected) return;
+    const last = panel.querySelector(".find") || filters; // down to the search box, with clear space under it
+    filtersFit = last.offsetTop + last.offsetHeight + 24;
+    if (snap === "half") setSnap("half");
+  };
+  const more = h("button", { type: "button", class: "chip more-btn", "aria-controls": "more-filters", onclick: () => { state.more = !state.more; for (const sync of syncs) sync(); fit(); } });
   syncs.push(() => {
-    const words = quizWords(), some = words.length > 0;
-    youBtn.textContent = some ? "Change" : "About you";
-    youOn.hidden = !some;
-    youLine.textContent = some ? words.join(" · ") : "Find places that suit you";
-    youLine.classList.toggle("off", some && !quiz.on);
+    const on = later.great.filter((l) => state.great.has(GREAT_LABELS.indexOf(l))).length + later.likes.filter((l) => state.likes.has(ratings.interests.indexOf(l))).length + (state.lgbt ? 1 : 0);
+    rest.hidden = !state.more;
+    more.textContent = state.more ? "Less" : on ? `More · ${on}` : "More";
+    more.setAttribute("aria-expanded", String(state.more));
+    more.classList.toggle("on", !state.more && on > 0);
   });
-  const forYou = h("div", { class: "foryou" }, h("span", { class: "group-label you-label", text: "For you" }), youLine, youOn, youBtn);
-  const filters = h("div", { class: "filters" },
-    group("Where", null, where),
-    group("When", when, months),
-    // The categories and the interests share one heading, a row each
-    group("Great for", null, great));
+  // The answers in Your account change what is listed, so a line says so while they do. Nothing shows without any
+  const mine = h("p", { class: "mine" });
+  syncs.push(() => {
+    mine.hidden = !quizOn();
+    mine.replaceChildren(h("span", { text: `Suits you: ${quizWords().join(", ")}` }), h("button", { type: "button", class: "link", text: "Turn off", onclick: () => { about.set("on", false); refresh(); } }));
+  });
+  const filters = h("div", { class: "filters" }, h("div", { class: "pick-row" }, where, when),
+    h("div", { class: "chips grid3", role: "group", "aria-label": `Great for: scores ${GREAT} or more` }, likeChip("Beaches"), hotChip, greatChip("Budget"), greatChip("Families"), greatChip("Food"), more),
+    rest, mine);
   for (const sync of syncs) sync();
   // The results narrow to a country as you type its name
   const find = h("input", {
-    type: "search", id: "search", placeholder: "Filter by country", autocomplete: "off", value: state.query,
+    type: "search", id: "search", placeholder: "Find a country", autocomplete: "off", value: state.query,
     oninput: (e) => { state.query = e.target.value; renderResults(); paint(); },
     onfocus: () => { if (phone.matches && snap !== "full") setSnap("full"); },
     onkeydown: (e) => {
@@ -938,20 +899,14 @@ function renderDiscover() {
       h("div", { class: "hero-side" },
         h("p", { class: "left-count", id: "count", "aria-live": "polite" }),
         h("button", { type: "button", class: "link", id: "clear", text: "Clear", "aria-label": "Clear filters", onclick: () => state.clear() }))),
-    forYou,
     filters,
-    h("div", { class: "sort", id: "sort", role: "group", "aria-label": "Order" }, [["score", "Top rated"], ["name", "A to Z"]].map(([key, label]) =>
-      h("button", { type: "button", "data-sort": key, "aria-pressed": String(state.sort === key), text: label, onclick: () => { state.sort = key; renderResults(); writeAddress(); } }))),
-    h("label", { class: "sr-only", for: "search", text: "Filter by country" }),
+    h("label", { class: "sr-only", for: "search", text: "Find a country" }),
     h("div", { class: "search find" }, icon("search"), find, h("kbd", { text: "/", "aria-hidden": "true" })),
     h("div", { id: "results" }),
     credits());
   renderResults();
   // offsetTop is from the top of the sheet (the nearest positioned box) and ignores the panel's scroll and animation
-  if (phone.matches) {
-    filtersFit = filters.offsetTop + filters.offsetHeight + 12;
-    if (snap === "half") setSnap("half");
-  }
+  fit();
 }
 
 // The number in a heading counts up or down to its new value
@@ -988,19 +943,16 @@ function renderResults() {
   head.title = active ? `${shown.length} of ${all.length} destinations left` : "";
   $("#clear").hidden = !filtersActive();
   const items = shown.map((id) => {
-          const c = byId.get(id), score = scoreOf(c), when = whenText(id);
-          const strong = [...GREAT_LABELS.filter((_, i) => score.parts[i] >= GREAT), ...ratings.interests.filter((_, i) => score.likes[i] >= GREAT)];
-          const meta = [strong.length && `Great for ${strong.join(", ").toLowerCase()}`, when && when.charAt(0).toLowerCase() + when.slice(1)].filter(Boolean).join(" · ");
+          const c = byId.get(id), score = scoreOf(c), best = greatMonths(id), also = Object.entries(seasons(id))[0];
           const warn = warningOf(c);
           return h("li", null, h("button", { type: "button", class: "card", "data-id": id, onclick: () => select(id), ...peekAt(c) },
             h("span", { class: "card-flag", text: c.flag, "aria-hidden": "true" }),
             h("span", { class: "card-main" },
               h("span", { class: "card-title" }, c.name, isChecked(id) && h("span", { class: "check-mark", title: "Scores checked by hand", "aria-label": "Scores checked by hand", text: " ✓" }),
                 hasBeen(id) && h("span", { class: "been-tag", text: "Been" })),
-              h("span", { class: "card-sub", text: c.within ? [c.group, byId.get(c.within).name].filter(Boolean).join(", ") : c.subregion || c.region }),
-              activities[id]?.length > 0 && h("span", { class: "card-text", text: activities[id].slice(0, 3).join(" · ") }),
-              warn && h("span", { class: "card-warn", text: `⚠ ${warn.title}` }),
-              meta && h("span", { class: "card-meta", text: meta.charAt(0).toUpperCase() + meta.slice(1) })),
+              h("span", { class: "card-sub", text: [c.within ? byId.get(c.within).name : c.subregion || c.region,
+                best.length ? `best ${monthRanges(best)}` : also && `${also[0].toLowerCase()} ${monthRanges(also[1])}`].filter(Boolean).join(" · ") }),
+              warn && h("span", { class: "card-warn", text: `⚠ ${warn.title}` })),
             scoreBadge(score, colour(chosenScore(score)), chosenScore(score), badgeTitle(chosenScore(score)))));
         });
   // The monthly email sits among the first results, where a visitor is already deciding where to go
@@ -1008,7 +960,7 @@ function renderResults() {
   if (mail && items.length) items.splice(Math.min(3, items.length), 0, mail);
   box.replaceChildren(items.length
       ? h("ul", { class: "cards" }, items)
-      : h("p", { class: "empty", text: state.query.trim() ? "No destination by that name." : quizOn() && !filtersActive() ? "Nothing fits all your answers. Change one in About you, or turn it off." : "No destinations left with those choices. Try removing one." }));
+      : h("p", { class: "empty", text: state.query.trim() ? "No destination by that name." : quizOn() && !filtersActive() ? "Nothing fits all your answers. Change one in Your account, or turn them off." : "No destinations left with those choices. Try removing one." }));
   countTo(number, shown.length);
 }
 
@@ -1016,7 +968,7 @@ function credits() {
   const odbl = () => h("a", { href: "https://opendatacommons.org/licenses/odbl/1-0/", target: "_blank", rel: "noopener", text: "ODbL" });
   return h("p", { class: "credits" },
     "Map shapes: Natural Earth. Country facts: mledoze/countries (", odbl(), "). Weather: NASA POWER. ",
-    ...(lgbt.url ? ["LGBT+ laws: ", h("a", { href: lgbt.url, target: "_blank", rel: "noopener", text: "Velasco" }), " (", h("a", { href: lgbt.licenceUrl, target: "_blank", rel: "noopener", text: lgbt.licence }), "), simplified. "] : []), h("a", { href: "places/", text: "All places" }), " · ", h("a", { href: "scores/", text: "How scores work" }), " · ", h("a", { href: "privacy/", text: "Privacy" }), " · ", h("a", { href: "terms/", text: "Terms" }),
+    ...(lgbt.url ? ["LGBT+ laws: ", h("a", { href: lgbt.url, target: "_blank", rel: "noopener", text: "Velasco" }), " (", h("a", { href: lgbt.licenceUrl, target: "_blank", rel: "noopener", text: lgbt.licence }), "), simplified. "] : []), h("a", { href: "places/", text: "Best places" }), " · ", h("a", { href: "scores/", text: "How scores work" }), " · ", h("a", { href: "privacy/", text: "Privacy" }), " · ", h("a", { href: "terms/", text: "Terms" }),
     ...(site.emails?.url ? [" · ", h("a", { href: site.emails.url, target: "_blank", rel: "noopener", text: "Monthly email" })] : []),
     h("br"), "Also from The Corner: ", h("a", { href: "https://thecornerfc.com/", text: "The Corner FC" }), " (football ranks and predictions) · ",
     h("a", { href: "https://thecornertt.pages.dev/", text: "The Corner TT" }), " (table tennis ranking points)");
@@ -1098,41 +1050,27 @@ function renderDestination() {
   const kids = [
     h("div", { class: "panel-top" },
       h("button", { type: "button", class: "back", onclick: goBack }, icon("back"), whole && drawnAsStates(whole) ? whole.name : state.cameFrom === "play" ? "Mystery country" : state.cameFrom === "been" ? "Where I've been" : state.cameFrom === "account" ? "Your account" : "All countries"),
-      shareButton(c.name)),
+      beenButton(c), shareButton(c.name)),
     h("div", { class: "dest-head" },
       h("span", { class: "flag big", text: c.flag, "aria-hidden": "true" }),
       h("div", null,
-        h("h1", null, c.name),
-        h("p", { class: "muted", text: [whole ? [c.group, whole.name].filter(Boolean).join(", ") : c.subregion || c.region, c.capital ? `Capital ${c.capital}` : c.town && `Main town ${c.town}`].filter(Boolean).join(" · ") }),
-        beenButton(c))),
+        h("h1", null, c.name, scoreOf(c) && scoreBadge(scoreOf(c), scoreScale()(scoreOf(c).overall))),
+        h("p", { class: "muted", text: [whole ? [c.group, whole.name].filter(Boolean).join(", ") : c.subregion || c.region, c.capital ? `Capital ${c.capital}` : c.town && `Main town ${c.town}`].filter(Boolean).join(" · ") }))),
     warningBox(c),
+    againstBox(c),
   ];
 
-  // Three tabs: what there is to do, the weather month by month, and what to know before going
-  const INFO = [["todo", "Things to do"], ["weather", "Weather"], ["advice", "Travel advice"]];
-  kids.push(h("div", { class: "seg three info-tabs", role: "tablist", "aria-label": `About ${c.name}`, "data-on": INFO.findIndex(([key]) => key === state.info) },
+  // Four tabs: the main facts at a glance, the scores, the weather month by month, and what to know before going
+  const INFO = [["overview", "Overview"], ["scores", "Scores"], ["weather", "Weather"], ["advice", "Advice"]];
+  kids.push(h("div", { class: "seg four info-tabs", role: "tablist", "aria-label": `About ${c.name}`, "data-on": INFO.findIndex(([key]) => key === state.info) },
     INFO.map(([key, label]) => h("button", { type: "button", role: "tab", id: `info-${key}`, "aria-selected": String(state.info === key), "aria-controls": "info-body",
       text: label, onclick: () => { if (state.info !== key) { state.info = key; render(); } } }))));
   const body = [];
 
-  if (state.info === "todo") {
-    const score = scoreOf(c);
-    if (score) {
-      const colour = scoreScale();
-      body.push(h("div", { class: "rating" },
-        h("div", { class: "rating-head" }, h("h2", { class: "section", text: "Our scores" }), scoreBadge(score, colour(score.overall)), h("span", { class: "muted", text: "out of 10" }),
-          isChecked(c.id) && h("span", { class: "checked", title: "These scores have been checked by hand", text: "✓ Checked" })),
-        bars(ratings.categories, score.parts, colour),
-        score.flight && h("p", { class: "note budget-note",
-          text: `Budget is the cost there (${score.there}/10) and the flights (${Math.round(score.flight.score)}/10): ${c.name} is ${score.flight.km.toLocaleString("en-GB")} km from ${score.flight.from}. Change where you fly from on the Discover page.` }),
-        h("h2", { class: "section rating-sub", text: "Interests" }),
-        bars(ratings.interests, score.likes, colour),
-        h("p", { class: "note how-scores" }, h("a", { href: "scores/", text: "How the scores work" }))));
-    }
-    const top = activities[c.id];
-    if (top?.length) body.push(h("h2", { class: "section", text: "Top 3 things to do" }), h("ol", { class: "top3" }, top.slice(0, 3).map((t) => h("li", { text: t }))));
-
-    if (!score && !top?.length) body.push(h("p", { class: "empty", text: `There's nothing on ${c.name} yet.` }));
+  const score = scoreOf(c), w = weatherOf(c.id);
+  if (state.info === "overview") {
+    body.push(glance(c));
+    if (w) body.push(climate(w.m, c.name));
 
     const here = citiesIn(c);
     if (here.length) body.push(h("h2", { class: "section", text: "Cities" }), cityTags(here));
@@ -1141,12 +1079,28 @@ function renderDestination() {
       h("h2", { class: "section", text: "Explore by area" }),
       h("p", { class: "tags" }, c.parts.map((part) => h("button", { type: "button", class: "tag", text: part.name, onclick: () => select(part.id),
         onpointerenter: () => globe.light({ type: "country", id: part.id, lng: part.lng, lat: part.lat }), onpointerleave: () => globe.light(null) }))));
+  } else if (state.info === "scores") {
+    if (score) {
+      const colour = scoreScale();
+      body.push(h("div", { class: "rating" },
+        h("div", { class: "rating-head" }, h("h2", { class: "section", text: "Our scores" }), scoreBadge(score, colour(score.overall)), h("span", { class: "muted", text: "out of 10" }),
+          isChecked(c.id) && h("span", { class: "checked", title: "These scores have been checked by hand", text: "✓ Checked" })),
+        bars(ratings.categories, score.parts, colour),
+        score.flight && h("p", { class: "note budget-note",
+          text: `Budget is the cost there (${score.there}/10) and the flights (${Math.round(score.flight.score)}/10) from ${score.flight.from}. Change where you fly from in Your account.` }),
+        h("h2", { class: "section rating-sub", text: "Interests" }),
+        bars(ratings.interests, score.likes, colour),
+        h("p", { class: "note how-scores" }, h("a", { href: "scores/", text: "How the scores work" }))));
+    } else body.push(h("p", { class: "empty", text: `There are no scores for ${c.name} yet.` }));
   } else if (state.info === "weather") {
     body.push(...weatherTab(c));
     const email = emailNote();
     if (email) body.push(email);
   } else {
-    const advice = adviceLine(c);
+    const rule = passportRule(c), advice = adviceLine(c), link = (href, text) => h("a", { href, target: "_blank", rel: "noopener", text });
+    if (rule) body.push(h("h2", { class: "section", text: passport && !passport.who ? "Visa" : `On a ${passportName()} passport`.replace(/ a (?=[AEIO])/, " an ") }), h("p", { class: "note" }, h("b", { text: rule[1] }), `. ${rule[2]}. `,
+      ...(passport ? ["From ", link("https://travelrequirements.info/data/", "TravelRequirements.info"), " (AXG Sp. z o.o., ", link("https://creativecommons.org/licenses/by/4.0/", "CC BY 4.0"), "), simplified by us"] : [`From GOV.UK, read on ${entryDate()}`]),
+      ": rules change, so check with the embassy before you book. Not your passport? Change where you fly from in Your account."));
     if (advice) body.push(h("h2", { class: "section", text: "Before you go" }), advice);
     const laws = lgbtLines(c);
     if (laws) body.push(h("h2", { class: "section", text: "LGBT+ travellers" }), ...laws);
@@ -1162,6 +1116,64 @@ function renderDestination() {
   kids.push(h("div", { id: "info-body", role: "tabpanel", "aria-labelledby": `info-${state.info}` }, ...body), credits());
   panel.replaceChildren(...kids.filter(Boolean));
   disclose(panel, panel.querySelector(".credits"));
+  // A phone's sheet is as tall as the main facts need
+  const facts6 = panel.querySelector(".glance");
+  if (phone.matches && facts6) { filtersFit = facts6.offsetTop + facts6.offsetHeight + 14; if (snap === "half") setSnap("half"); }
+}
+
+// ---------- a place at a glance ----------
+
+// What a UK passport needs (data/entry.json, from GOV.UK; scripts/check-entry.mjs says when a rule changes): [kind, what,
+// more]. `only` has the places that share another country's advice page but not its rules. Null for the UK itself.
+const adviceOf = (c) => c.advice ?? byId.get(c.within)?.advice;
+const entryRule = (c) => entry.only[c.id] || entry.rules[adviceOf(c)] || null;
+const entryDate = () => new Date(entry.checked).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+function againstBox(c) {
+  const how = entry.against[adviceOf(c)];
+  return how ? h("div", { class: "warning", role: "note" }, h("p", { class: "warning-title", text: `⚠ The UK advises against ${how === "all" ? "all" : "all but essential"} travel` }),
+    h("p", null, h("a", { href: `https://www.gov.uk/foreign-travel-advice/${adviceOf(c)}`, target: "_blank", rel: "noopener", text: "Read why on GOV.UK" }), ". Travel insurance may not cover you.")) : null;
+}
+
+// The visitor's passport: its name, and what it needs to enter a place. A UK one's rules are GOV.UK's (data/entry.json);
+// any other's come from data/visa/ (scripts/build-visas.mjs), fetched when the visitor's home says it's needed.
+let passport = null; // { id, who, checked, to }
+async function loadPassport() {
+  const id = visitor.passportOf(byId.get(state.home));
+  if (id === "GBR") { passport = null; return; }
+  if (passport?.id === id) return;
+  passport = { id, to: {} };
+  try {
+    const r = await fetch(`data/visa/${id}.json`);
+    if (r.ok && passport?.id === id) { Object.assign(passport, await r.json()); if (state.selected && !state.city) render(); }
+  } catch { /* the page says to check */ }
+}
+const passportRule = (c) => (passport ? visitor.rule(passport, passport.id, c) : entryRule(c));
+const passportName = () => (passport ? passport.who : "UK");
+
+// The things to know first, as tiles, with the bucket list among them
+function glance(c) {
+  const home = byId.get(state.home), score = scoreOf(c), top = activities[c.id] || [];
+  const names = [...ratings.categories, ...ratings.interests], marks = score ? [...score.parts, ...(score.likes || [])].map((v, i) => [names[i], v]).filter(([, v], i) => v != null && i !== BUDGET) : [];
+  const list = visitor.tiles({ c, rule: passportRule(c), who: passportName(), from: homeName(home), best: marks.length && visitor.bestAt(c.id, marks),
+    trip: entry?.against?.[adviceOf(c)] !== "all" && visitor.journey(home, c, (byId.get(home.within) || home).region) });
+  const kids = list.map(([, label, value, more, cls]) => h("div", { class: `gl${cls ? ` ${cls}` : ""}` }, h("dt", { text: label }), h("dd", null, h("b", { text: value }), more && h("span", { text: more }))));
+  if (top.length) kids.splice(list.filter(([k]) => k === "visa" || k === "trip").length === 1 ? 2 : list.findIndex(([k]) => k !== "visa" && k !== "trip"), 0,
+    h("div", { class: "gl bucket" }, h("dt", { text: "Bucket list" }), h("dd", null, h("ol", null, top.slice(0, 3).map((t) => h("li", { text: t }))))));
+  return h("dl", { class: "glance" }, kids);
+}
+
+// The year's temperatures as lines (assets/climate.js)
+function climate(months, name) {
+  const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", climateChart.box); svg.setAttribute("class", "climate"); svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", `Average highs and lows in ${name}: ${months.map((m, i) => `${MONTHS[i]} ${m[0]}° and ${m[1]}°`).join(", ")}`);
+  for (const [tag, attrs, text] of climateChart(months)) {
+    const el = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    if (text) el.textContent = text;
+    svg.append(el);
+  }
+  return h("figure", { class: "climate-box" }, h("figcaption", null, "Temperature, °C", h("span", { class: "cl-key", text: "Great weather" })), svg);
 }
 
 // "I've been here": a tick on the map and the place's card, kept in this browser. A state whose country is
@@ -1181,12 +1193,12 @@ function beenButton(c) {
   return btn;
 }
 
-// A city: its top 3 things to do, and the country's other cities to go on to
+// A city: its bucket list, and the country's other cities to go on to
 function renderCity() {
   const city = cityById.get(state.city), c = city.country, on = byId.get(state.selected);
   const others = (cities[c.id] || []).filter((x) => x !== city);
   const body = [
-    h("h2", { class: "section", text: "Top 3 things to do" }),
+    h("h2", { class: "section", text: "Bucket list" }),
     h("ol", { class: "top3" }, city.todo.slice(0, 3).map((t) => h("li", { text: t }))),
   ];
   if (others.length) body.push(h("h2", { class: "section", text: `More cities in ${c.name}` }), cityTags(others));
@@ -1304,9 +1316,9 @@ async function start() {
   const load = (name) => fetch(`data/${name}.json`).then((r) => { if (!r.ok) throw new Error(`${name}: ${r.status}`); return r.json(); });
   let world;
   try {
-    [world, countries, site, activities, cities, weather, ratings, warnings, lgbt] = await Promise.all([load("world"), load("countries"), load("site"),
+    [world, countries, site, activities, cities, weather, ratings, warnings, lgbt, entry] = await Promise.all([load("world"), load("countries"), load("site"),
       load("activities").catch(() => ({})), load("cities").catch(() => ({})), load("weather").catch(() => ({})), load("ratings").catch(() => ratings),
-      load("warnings").catch(() => ({})), load("lgbt").catch(() => lgbt)]);
+      load("warnings").catch(() => ({})), load("lgbt").catch(() => lgbt), load("entry").catch(() => entry)]);
   } catch (err) {
     console.error(err);
     panel.replaceChildren(h("p", { class: "empty", text: "The map data didn't load. Check your connection and reload the page." }));
@@ -1316,6 +1328,7 @@ async function start() {
   for (const c of countries) { c.features = []; c.parts = []; byId.set(c.id, c); }
   for (const c of countries) byId.get(c.within)?.parts.push(c); // a country's states
   state.home = guessHome();
+  loadPassport();
   been = new Set((kept(BEEN_KEY) || []).filter((id) => byId.has(id)));
   takeQuiz(kept(QUIZ_KEY));
   for (const [id, list] of Object.entries(cities)) {

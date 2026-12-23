@@ -28,12 +28,12 @@ function beenText() {
 
 const ITEMS = [
   { id: "globe", mark: "🌍", title: "The globe", text: () => "Every place, scored", to: "" },
+  { id: "best", mark: "🏆", title: "Best places", text: () => "Ranked, by part of the world", to: "places/" },
   { id: "play", mark: "📍", title: "Mystery country", text: gameText, to: "#play" },
   { id: "been", mark: "✅", title: "Where I've been", text: beenText, to: "#been" },
   { id: "samples", mark: "🗓️", title: "Sample trips", text: () => "Open one and try it", to: "samples/" },
   { id: "plan", mark: "🧳", title: "Plan my trip", text: () => "We plan it, day by day", to: "plan/" },
   { id: "account", mark: "👤", title: "Your account", text: () => "Tell us what suits you", to: "#account" },
-  { id: "new", mark: "✨", title: "What's new", text: () => "The latest on the site", to: "new/" },
 ];
 
 function el(tag, props, ...children) {
@@ -54,9 +54,6 @@ function cross() {
   return svg;
 }
 
-// "New" beside What's new until this browser has opened the page. The page (scripts/build-pages.mjs, NEWS) says its latest date
-const LATEST = "2026-12-23", unread = () => kept("tcw.news") !== LATEST;
-
 let own = () => ({}); // the map page's version of its items: { id: { go, on, title, text, hide } }
 const here = location.href.replace(/[?#].*$/, "").replace("/plan/samples/", "/samples/"); // a sample trip counts as Sample trips
 const list = el("nav", { class: "cw-list", "aria-label": "Site" });
@@ -71,7 +68,6 @@ const menu = el("dialog", { class: "cw-menu", id: "menu", "aria-label": "Menu" }
       ...(document.body.matches(".page, .home") ? [el("button", { type: "button", class: "cw-theme", text: "Light or dark", onclick: () => theme() })] : []),
       el("a", { href: `${root}privacy/`, text: "Privacy" }), el("a", { href: `${root}terms/`, text: "Terms" }))));
 document.body.append(menu);
-if (here === `${root}new/`) { try { localStorage.setItem("tcw.news", JSON.stringify(LATEST)); } catch { /* storage blocked */ } }
 
 function fill() {
   const mine = own();
@@ -81,7 +77,7 @@ function fill() {
     const current = on ?? (Boolean(item.to) && !item.to.startsWith("#") && here.startsWith(at));
     return el("a", { class: "cw-item", href: at, ...(current ? { "aria-current": "page" } : {}),
       onclick: (e) => { if (!go || e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); menu.close(); go(); } },
-      el("span", { class: "cw-mark", text: item.mark, "aria-hidden": "true" }), el("span", null, el("b", null, title, ...(item.id === "new" && unread() ? [el("i", { class: "cw-new", text: "New" })] : [])), el("small", { text })));
+      el("span", { class: "cw-mark", text: item.mark, "aria-hidden": "true" }), el("span", null, el("b", null, title), el("small", { text })));
   }));
 }
 
