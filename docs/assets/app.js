@@ -29,7 +29,7 @@ const panel = $("#panel"), stage = $("#globe"), sheet = $("#sheet"), tip = $("#t
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const phone = matchMedia("(max-width: 820px)");
 
-let countries = [], byId = new Map(), ratings = { categories: [], scores: {} }, activities = {}, weather = {}, site = { partners: [] }, warnings = {}, lgbt = { laws: {} };
+let countries = [], byId = new Map(), ratings = { categories: [], interests: [], scores: {} }, activities = {}, weather = {}, site = { partners: [] }, warnings = {}, lgbt = { laws: {} };
 // Cities by country id: [{ id, name, lat, lng, todo, country }], in order of importance, and every city by id
 let cities = {};
 const cityById = new Map();
@@ -222,8 +222,8 @@ function scoreBadge(score, colour, value = score.overall, title = `Scores ${scor
   badge.style.setProperty("--score", colour);
   return badge;
 }
-let globe = null;
-const state = { home: "GBR", info: "todo", selected: null, city: null, query: "", sort: "score", month: 0, hot: false, lgbt: false, region: "", great: new Set(), likes: new Set(), scroll: 0 };
+let globe = null, play = null; // play: the mystery country and Where I've been (assets/play.js)
+const state = { home: "GBR", info: "todo", view: null, cameFrom: null, selected: null, city: null, query: "", sort: "score", month: 0, hot: false, lgbt: false, region: "", great: new Set(), likes: new Set(), scroll: 0 };
 
 // ---------- just for you, kept in this browser ----------
 
@@ -421,6 +421,8 @@ function frameOf(country) {
 const drawnAsStates = (c) => Boolean(c) && c.parts.reduce((sum, part) => sum + part.area, 0) > c.area / 2;
 const inside = (whole) => state.selected === whole.id || byId.get(state.selected)?.within === whole.id;
 function wholeFirst(target) {
+  // The game and "Where I've been" deal in whole countries
+  if (state.view) return target?.type === "country" && byId.has(target.country.within) ? { type: "country", country: byId.get(target.country.within) } : target;
   const whole = target?.type === "country" && byId.get(target.country.within);
   return whole && drawnAsStates(whole) && !inside(whole) ? { type: "country", country: whole } : target;
 }
@@ -456,6 +458,7 @@ function buildMap(world) {
     on: {
       target: wholeFirst,
       pick(target) {
+        if (state.view) { if (target?.type === "country") play.pick(target.country); return; }
         if (target?.type === "city") selectCity(target.city.id);
         else if (target?.type === "country") select(target.country.id);
       },
@@ -499,6 +502,8 @@ function showTip(target, x, y) {
 function tipLines(target) {
   const line = (cls, text) => text && h("p", { class: cls, text });
   const c = target.country, whole = byId.get(c.within), when = whenText(c.id);
+  // No scores while playing: they would give the answer away
+  if (state.view) return [h("p", { class: "tip-title" }, h("span", { class: "flag", text: c.flag, "aria-hidden": "true" }), c.name), line("tip-go", play.tipGo(c))].filter(Boolean);
   return [
     h("p", { class: "tip-title" }, h("span", { class: "flag", text: c.flag, "aria-hidden": "true" }), c.name),
     line("tip-sub", whole ? [c.group, whole.name].filter(Boolean).join(", ") : c.subregion || c.region),
@@ -561,6 +566,11 @@ function matches(id) {
 // own scores and weather), and the selection
 function paint() {
   if (!globe) return;
+  if (state.view) {
+    globe.pins([]); globe.ticks([]);
+    globe.paint({ fill: (f) => (f.country ? play.fill(f.country) : "none"), selected: () => false, dot: (d) => play.fill(d.country) });
+    return;
+  }
   const active = narrowed();
   // A state is coloured for its country's selection as well as its own
   const either = (c, test) => test(c.id) || Boolean(c.within && test(c.within));
@@ -732,7 +742,8 @@ function sheetDrag() {
 }
 
 function select(id, opts = {}) {
-  if (!state.selected) state.scroll = panel.scrollTop;
+  if (!state.selected && !state.view) state.scroll = panel.scrollTop;
+  if (state.view) { state.cameFrom = state.view; setView(null); }
   state.selected = id;
   state.city = null;
   hideHint();
@@ -751,7 +762,28 @@ function goBack() {
   else clearSelection();
 }
 
+// The mystery country ("play") or Where I've been ("been") in the panel, or null for every country
+function setView(view) {
+  state.view = view;
+  document.body.classList.toggle("in-play", Boolean(view));
+}
+function openView(view) {
+  if (view && !state.selected && !state.view) state.scroll = panel.scrollTop;
+  state.selected = state.city = state.cameFrom = null;
+  setView(view);
+  hideHint();
+  globe.light(null);
+  if (view) play.ready();
+  if (globe.k > 1.5) globe.home();
+  writeAddress();
+  paint();
+  render();
+  if (!view) panel.scrollTop = state.scroll;
+  if (phone.matches && snap !== "half") setSnap("half");
+}
+
 function clearSelection() {
+  if (state.cameFrom) return openView(state.cameFrom);
   state.selected = null;
   state.city = null;
   writeAddress();
@@ -764,7 +796,8 @@ function clearSelection() {
 
 function render() {
   tipKey = ""; tip.hidden = true;
-  if (state.city) renderCity();
+  if (state.view) play.render();
+  else if (state.city) renderCity();
   else if (state.selected) renderDestination();
   else renderDiscover();
   panel.scrollTop = 0;
@@ -1030,7 +1063,7 @@ function renderDestination() {
 
   const kids = [
     h("div", { class: "panel-top" },
-      h("button", { type: "button", class: "back", onclick: goBack }, icon("back"), whole && drawnAsStates(whole) ? whole.name : "All countries"),
+      h("button", { type: "button", class: "back", onclick: goBack }, icon("back"), whole && drawnAsStates(whole) ? whole.name : state.cameFrom === "play" ? "Mystery country" : state.cameFrom === "been" ? "Where I've been" : "All countries"),
       shareButton(c.name)),
     h("div", { class: "dest-head" },
       h("span", { class: "flag big", text: c.flag, "aria-hidden": "true" }),
@@ -1148,6 +1181,7 @@ function renderCity() {
 // when=next mean this month and next, for links that stay right all year. Typing in the country box isn't kept.
 const word = (s) => (s || "").trim().toLowerCase();
 function addressFor() {
+  if (state.view) return `#${state.view}`;
   const parts = [];
   if (state.selected) parts.push(`c=${state.selected}`);
   if (state.city) parts.push(`city=${state.city}`);
@@ -1198,6 +1232,14 @@ function readFilters(params) {
 function openFromHash() {
   const params = new URLSearchParams(location.hash.slice(1));
   readFilters(params);
+  const view = ["play", "been"].find((v) => params.has(v));
+  if (view) {
+    if (view === "been") play.offer((params.get("been") || "").split(","));
+    openView(view);
+    return true;
+  }
+  if (state.view) setView(null);
+  state.cameFrom = null;
   if (byId.has(params.get("c"))) {
     select(params.get("c"));
     if (cityById.has(params.get("city"))) selectCity(params.get("city"));
@@ -1215,9 +1257,11 @@ function shortcuts() {
     const typing = /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName);
     if (e.key === "/" && !typing) {
       e.preventDefault();
-      if (state.selected) { state.selected = state.city = null; paint(); render(); }
+      if (state.view) openView(null);
+      if (state.selected) { state.selected = state.city = state.cameFrom = null; paint(); render(); }
       $("#search")?.focus();
-    } else if (e.key === "Escape" && !typing && state.selected) goBack();
+    } else if (e.key === "Escape" && !typing && state.view) openView(null);
+    else if (e.key === "Escape" && !typing && state.selected) goBack();
   });
 }
 
@@ -1246,6 +1290,15 @@ async function start() {
     for (const city of list) { city.id = `${id.toLowerCase()}-${slug(city.name)}`; city.country = byId.get(id); cityById.set(city.id, city); }
   }
   buildMap(world);
+  play = createPlay({
+    h, icon, state, byId, countries, panel, keep, kept, monthRanges, scoreScale, weatherOf, greatMonths, activities, ratings, REGIONS, globe,
+    hasBeen, setBeen, beenButton, select, paint, open: openView,
+    get been() { return been; },
+    fly: (c, wide) => { const at = frameOf(c); globe.flyTo({ lng: at.lng, lat: at.lat, r: clamp(at.r * wide, 0.3, 1.3) }); },
+    // On a phone: the whole sheet while typing, then as tall as the page needs, down to its last element
+    raise: () => { if (phone.matches && snap !== "full") setSnap("full"); },
+    fit: (last) => { if (phone.matches) { filtersFit = last.offsetTop + last.offsetHeight + 14; setSnap("half"); } },
+  });
   paint();
   sheetDrag();
   setSnap("half", false);

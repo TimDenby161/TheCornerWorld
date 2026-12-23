@@ -25,14 +25,17 @@
 <script async data-cmp-ab="2" src="https://tpembars.com/NjIyNDEz.js?t=622413"></script>
 <script src="assets/theme.js?v=ae737992"></script>
 <link rel="stylesheet" href="assets/styles.css?v=dd47d53c">
-<link rel="stylesheet" href="assets/home.css?v=1bd55f00">
+<link rel="stylesheet" href="assets/home.css?v=010735f7">
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "a697f951e7264f00a48f6054529cf7ff"}'></script>
 </head>
 <body class="home">
 <a class="skip-link" href="#panel">Skip to content</a>
 
 <header class="topbar">
-  <p class="brand glass"><span class="brand-mark" aria-hidden="true"></span><span>The Corner World</span></p>
+  <button type="button" class="brand glass" id="menu-btn" aria-label="The Corner World: menu" aria-haspopup="dialog" aria-expanded="false">
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    <span class="brand-mark" aria-hidden="true"></span><span>The Corner World</span>
+  </button>
   <nav class="links glass" aria-label="Site">
     <span class="mode">
       <a href="./" class="on" aria-current="page">Discover</a>
@@ -44,6 +47,17 @@
     </button>
   </nav>
 </header>
+
+<dialog class="menu" id="menu" aria-label="Menu">
+  <div class="menu-in">
+    <div class="menu-head">
+      <p class="brand"><span class="brand-mark" aria-hidden="true"></span><b>The Corner World</b></p>
+      <button type="button" class="gear" id="menu-close" aria-label="Close the menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <nav id="menu-list" aria-label="Menu"></nav>
+    <button type="button" class="small" id="menu-theme">Light or dark</button>
+  </div>
+</dialog>
 
 <main class="layout">
   <section class="stage" aria-label="World map">
@@ -90,6 +104,7 @@
 <script src="assets/lib/d3.min.js?v=f2094bbf"></script>
 <script src="assets/lib/topojson-client.min.js?v=25cd02ae"></script>
 <script src="assets/globe.js?v=7b0083ff"></script>
-<script src="assets/app.js?v=7f6428ad"></script>
+<script src="assets/play.js?v=c13af729"></script>
+<script src="assets/app.js?v=56dab08c"></script>
 </body>
 </html>
