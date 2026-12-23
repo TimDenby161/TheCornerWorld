@@ -457,6 +457,7 @@ span.st{cursor:default}
 .place-head h2{font-size:clamp(30px,4.4vw,44px);font-weight:800}
 .place-head .badge{width:34px;height:34px;font-size:17px;box-shadow:0 0 0 2px #fff}
 .place-head .country{color:#fff}
+@media (min-width:721px){.place-head .country{padding:5px 12px;border-radius:999px;background:rgba(8,16,22,.78)}} /* reads over any drawing */
 .place-head .pill{color:var(--fg);border-color:transparent}
 .place-head .pill.stay{background:var(--s);color:#fff}
 .dh{border-top:3px solid var(--s)}
