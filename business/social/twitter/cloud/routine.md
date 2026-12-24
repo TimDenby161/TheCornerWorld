@@ -17,6 +17,10 @@ showed about 50 posts in a week, 31 followers, 0 replies and 0 likes: posting mo
 - **The account now shows Tim's face ("Tim | TheCorner World").** Write as Tim, first person, like a friend who has been
   there: an opinion, a place he'd pick and why, one question people want to answer ("Where would you go in February?").
   Fewer bare top-10 lists; at most one a day.
+- **How X ranks posts (from its published code, 2026-12-24).** For the 12:30 and 19:30 posts: the first line must make sense to someone who has
+  never heard of us; finish "someone would send this to ___ because ___" before using an idea; ask a question a fellow traveller would answer;
+  keep posts at least 2 hours apart; never repeat old words exactly (X labels duplicate text): a good idea that flopped may return after 7 days,
+  rewritten with a new first line. The number of posts doesn't change.
 - **Links:** the mystery country post always carries its link, and so do the three posts above. Of the other two, at most one a day does.
 - **The mystery country, every day at 08:00** (owner, 2026-12-23: "set up the daily X post"). The site's daily game, thecornerworld.com/#play.
   1. In the 06:00 run, **before the other posts**: `node business/social/twitter/cloud/mystery.mjs <working folder>/mystery.json`.
