@@ -88,7 +88,7 @@ Below the heading on the map page are the filters, then every scored country (no
 
 Every country, state and island that opens on the map shows a "Top 3 things to do" list near the top of its panel, and the first three show on its card. The lists are in `docs/data/activities.json`, keyed by the country codes in `countries.json`: three short lines each, written by hand. A code with no entry shows no list.
 
-A country's panel has three tabs: Things to do, Weather and Travel advice. The Weather tab rates every month Great, Okay or Bad, with the average high and low and the rain. The figures are in `docs/data/weather.json`, built by `npm run build:weather` from weather stations' long-term averages (`scripts/weather-stations.json`). The few places without a station use NASA POWER's daily readings for 2015–2024, corrected for height. The rules for each rating are at the top of `scripts/build-weather.mjs`.
+A country's panel has three tabs: Things to do, Weather and Travel advice. The Weather tab rates every month Great, Okay or Bad, with the average high and low and the rain. The figures are in `docs/data/weather.json`, built by `npm run build:weather` from weather stations' long-term averages (`scripts/weather-stations.json`). Anything no station covers (now only Bouvet Island's rain) uses NASA POWER's daily readings for 2015–2024, with temperatures corrected for height. The rules for each rating are at the top of `scripts/build-weather.mjs`.
 
 There used to be destination guides and a trip planner (removed in November 2026; they are in the git history). The weather for 109 countries is taken at a place they named, with their best months: those are kept in `scripts/weather-points.json` for `npm run build:weather`.
 

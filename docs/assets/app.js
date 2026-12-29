@@ -1124,7 +1124,7 @@ function weatherTab(c) {
         h("td", null, h("span", { class: `wx-tag wx-${r}`, text: RATING[r] })),
         h("td", { text: `${high}° / ${low}°` }),
         h("td", { text: `${rain} mm` }))))),
-    h("p", { class: "note", text: `Averages for ${w.at || `the middle of ${c.name}`}, ${w.n ? "2015–2024, estimated from NASA POWER" : w.c ? "over many years, estimated from the weather stations around it" : "over many years, from weather station records"}. Great: highs of 17–34 °C and not too wet. Bad: very cold, very hot or very wet. Mountains and coasts can differ a lot, so check the forecast nearer the time.` }));
+    h("p", { class: "note", text: `Averages for ${w.at || `the middle of ${c.name}`}, ${w.n ? "2015–2024, estimated from NASA POWER" : w.c ? "over many years, estimated from the weather stations around it" : "over many years, from weather station records"}${w.r ? ", with the rain estimated from NASA POWER" : ""}. Great: highs of 17–34 °C and not too wet. Bad: very cold, very hot or very wet. Mountains and coasts can differ a lot, so check the forecast nearer the time.` }));
   return kids;
 }
 const RATING_ORDER = ["G", "O", "B"];

@@ -18,6 +18,8 @@
 // `rainFrom` and `rainStation` say where the rain is from when it isn't that station; an entry with rain only has no
 // station for its temperatures.
 //
+// An entry with temperatures only has no rain measured anywhere near: its rain is NASA's, written out with `r` so the site says so.
+//
 // Whatever isn't there comes from NASA POWER (power.larc.nasa.gov): 10
 // years of daily readings (2015–2024), averaged by month. Checked against stations in December 2026, NASA's highs were
 // 2.3 °C out on average, and up to 8 °C, so find a station for a new place (the build lists those without one). NASA's grid is coarse (about 50 km), so a town in the hills reads as warm as the lowland around it. Its
@@ -139,7 +141,7 @@ async function one(p) {
     const agree = best.filter((m) => said.includes(m)).length;
     report.push(`${p.id}: written ${best.join(",")} · figures ${said.join(",") || "none"} (${agree}/${best.length})`);
   }
-  out[p.id] = { ...(p.at && { at: p.at }), ...(!st?.high && { n: 1 }), ...((st?.from === "CRU" || st?.est) && { c: 1 }), m: months, ...(written[p.id]?.also && { s: written[p.id].also }) };
+  out[p.id] = { ...(p.at && { at: p.at }), ...(!st?.high && { n: 1 }), ...(st?.high && !st.rain && { r: 1 }), ...((st?.from === "CRU" || st?.est) && { c: 1 }), m: months, ...(written[p.id]?.also && { s: written[p.id].also }) };
   if (++done % 25 === 0) console.log(`${done}/${points.length}`);
 }
 
