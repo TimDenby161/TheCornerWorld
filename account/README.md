@@ -14,6 +14,11 @@ devices. The site works the same without it. The page side is `docs/assets/accou
 - **Signing out** clears that browser. **Delete my account** removes everything at once; Cloudflare's restore copies
   last 7 days on the free plan. Accounts unused for two years are removed.
 
+**The monthly email** (`src/email.js`): the box on the map posts to `/api/email`, which hands the address to Kit. Kit asks
+the person to confirm, keeps the list and sends the emails; nothing is stored here. It needs one secret, a Kit v4 API key:
+`npx wrangler secret put KIT_API_KEY`. Without it the box offers Kit's own page instead. `emails.here` in
+`docs/data/site.json` set to false brings back the plain link.
+
 ```bash
 npm install
 npm test

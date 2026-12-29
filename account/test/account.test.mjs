@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import worker from "../src/index.js";
 import { mergePlay, cleanPlay, isPlace, BLANK } from "../src/merge.js";
 import { ANSWERS, LIKES, cleanAbout } from "../src/about.js";
-import { environment, google } from "./fake.mjs";
+import { environment, google, kit } from "./fake.mjs";
 import { readFileSync } from "node:fs";
 
 const SITE = "https://thecornerworld.com", today = Math.floor(Date.now() / 864e5);
@@ -136,4 +136,28 @@ test("merging two records", () => {
 
 test("every place on the map is one the account can keep", () => {
   for (const { id } of JSON.parse(readFileSync(new URL("../../docs/data/countries.json", import.meta.url), "utf8"))) assert.ok(isPlace(id), id);
+});
+
+test("the monthly email: an address goes to Kit, unconfirmed, and is kept nowhere here", async () => {
+  const env = environment(); kit.calls = [];
+  const res = await post(env, "/api/email", "", { email: " someone@example.com ", from: "x" });
+  assert.equal(res.status, 200);
+  const [, made, added] = kit.calls;
+  assert.deepEqual(made, { path: "/subscribers", body: { email_address: "someone@example.com", state: "inactive" }, key: "key" });
+  assert.deepEqual(added, { path: "/forms/42/subscribers", body: { email_address: "someone@example.com", referrer: `${SITE}/?utm_source=x` }, key: "key" });
+  assert.equal(res.headers.getSetCookie().length, 0);
+  await post(env, "/api/email", "", { email: "someone@example.com", from: "https://evil.example" });
+  assert.equal(kit.calls.at(-1).body.referrer, `${SITE}/?utm_source=site`);
+});
+
+test("the monthly email: what must be refused", async () => {
+  const env = environment(); kit.calls = [];
+  for (const email of ["", "nobody", "a@b", "a b@example.com", "a@example.com, b@example.com", 7, null, `${"a".repeat(250)}@example.com`]) assert.equal((await post(env, "/api/email", "", { email })).status, 400);
+  assert.equal((await post(env, "/api/email", "", "x".repeat(2000))).status, 400);
+  assert.equal((await post(env, "/api/email", "", { email: "a@example.com" }, { origin: "https://evil.example" })).status, 403);
+  assert.equal((await post(environment({ KIT_API_KEY: undefined }), "/api/email", "", { email: "a@example.com" })).status, 503);
+  assert.equal((await post(environment({ EMAIL_LIMIT: { limit: async () => ({ success: false }) } }), "/api/email", "", { email: "a@example.com" })).status, 429);
+  assert.equal(kit.calls.length, 0);
+  kit.bad = true; assert.equal((await post(env, "/api/email", "", { email: "a@example.com" })).status, 400); kit.bad = false;
+  kit.fail = 429; assert.equal((await post(env, "/api/email", "", { email: "a@example.com" })).status, 502); kit.fail = 0;
 });

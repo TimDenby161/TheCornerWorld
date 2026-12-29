@@ -859,7 +859,7 @@ function renderDiscover() {
       h("button", { type: "button", "data-sort": key, "aria-pressed": String(state.sort === key), text: label, onclick: () => { state.sort = key; renderResults(); writeAddress(); } }))));
   const fit = () => {
     if (!phone.matches || !filters.isConnected) return;
-    const last = panel.querySelector(".find") || filters; // down to the search box, with clear space under it
+    const last = panel.querySelector(".email-first .email-row, .email-first .email-done") || panel.querySelector(".find") || filters; // down to the search box (or the email box in its place), with clear space under it
     filtersFit = last.offsetTop + last.offsetHeight + 24;
     if (snap === "half") setSnap("half");
   };
@@ -900,6 +900,7 @@ function renderDiscover() {
         h("p", { class: "left-count", id: "count", "aria-live": "polite" }),
         h("button", { type: "button", class: "link", id: "clear", text: "Clear", "aria-label": "Clear filters", onclick: () => state.clear() }))),
     filters,
+    ...(emailFirst() ? [h("div", { class: "email-first" }, emailForm())] : []),
     h("label", { class: "sr-only", for: "search", text: "Find a country" }),
     h("div", { class: "search find" }, icon("search"), find, h("kbd", { text: "/", "aria-hidden": "true" })),
     h("div", { id: "results" }),
@@ -982,24 +983,62 @@ function emailNote() {
   return h("p", { class: "note" }, h("a", { href: e.url, target: "_blank", rel: "noopener", text: e.label }), `: ${e.text}`);
 }
 
-// The monthly email as a card in the list: next month's name, the sign-up page (on another site, so the map
-// still sends nothing anywhere) and an × that hides it for good on this browser
+// The monthly email as a card in the list, with a box to join on the spot (`here` in site.json; without it, a link
+// to the sign-up page) and an × that hides it for good on this browser. Joining hides it too, from the next visit.
+// Someone who arrives on a phone by a link with filters in it (an ad, a post) gets the box in one line where the
+// search box usually sits, with the search box under it: the sheet stays the same height, so the globe does too.
 const EMAIL_KEY = "tcw.email";
-let emailHidden = false;
-try { emailHidden = localStorage.getItem(EMAIL_KEY) === "hidden"; } catch { /* storage blocked */ }
+let emailHidden = false, emailTyped = "", emailDone = false;
+try { emailHidden = Boolean(localStorage.getItem(EMAIL_KEY)); } catch { /* storage blocked */ }
+const keepEmail = (how) => { try { localStorage.setItem(EMAIL_KEY, how); } catch { /* lasts for this visit */ } };
+const emailOn = () => !emailHidden && /^https:\/\//.test(site.emails?.url || "");
+const landed = /(^|[#&])(when|for|where)=/.test(location.hash);
+const emailFirst = () => landed && phone.matches && emailOn() && site.emails.here;
+// Which links bring sign-ups: X, or anywhere else. Read now, before the address is rewritten
+const emailFrom = /[?&]twclid=/.test(location.search) || /^https:\/\/(t\.co|x\.com|twitter\.com)\//.test(document.referrer) ? "x" : "site";
+
+function emailForm() {
+  const e = site.emails;
+  const says = h("p", { class: "email-says", role: "status" });
+  const small = h("p", { class: "email-small" }, "One email a month, free. We'll ask you to confirm it. ", h("a", { class: "link", href: "privacy/", text: "Privacy" }));
+  const box = h("input", { type: "email", name: "email", required: true, maxlength: "254", autocomplete: "email", inputmode: "email", "aria-label": "Your email address, for the monthly email", placeholder: emailFirst() ? "Your email: monthly picks" : "Your email", value: emailTyped,
+    oninput: () => { emailTyped = box.value; says.textContent = ""; } });
+  const button = h("button", { type: "submit", class: "email-join", text: "Sign up" });
+  const form = h("form", { class: "email-form", novalidate: true, onsubmit: async (event) => {
+    event.preventDefault();
+    if (button.disabled) return;
+    box.value = box.value.trim();
+    if (!box.checkValidity()) { says.textContent = "Check the email address."; box.focus(); return; }
+    button.disabled = true;
+    says.textContent = "";
+    let status = 0;
+    try { status = (await fetch("api/email", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: box.value, from: emailFrom }) })).status; } catch { /* offline */ }
+    button.disabled = false;
+    if (status === 200) {
+      emailDone = true;
+      emailTyped = "";
+      keepEmail("joined");
+      form.replaceChildren(h("p", { class: "email-done", role: "status", tabindex: "-1", text: "Nearly there: open the email we've sent you and confirm." }));
+      form.firstChild.focus();
+    } else if (status === 400) { says.textContent = "Check the email address."; box.focus(); }
+    else says.replaceChildren("That didn't go through. ", h("a", { class: "link", href: e.url, target: "_blank", rel: "noopener", text: "Sign up here instead" }));
+  } }, h("div", { class: "email-row" }, box, button), says, small);
+  if (emailDone) form.replaceChildren(h("p", { class: "email-done", text: "Nearly there: open the email we've sent you and confirm." }));
+  return form;
+}
+
 function emailCard() {
   const e = site.emails;
-  if (emailHidden || !e?.url || !/^https:\/\//.test(e.url)) return null;
+  if (!emailOn() || emailFirst()) return null;
   const next = MONTHS_LONG[(new Date().getMonth() + 1) % 12];
+  const words = [h("span", { class: "card-title", text: `Where to go in ${next}` }), h("span", { class: "card-text", text: "Picked from the map, once a month. Free, and one click to leave." })];
+  const flag = h("span", { class: "card-flag", text: "✉️", "aria-hidden": "true" });
   const li = h("li", { class: "email-item" },
-    h("a", { class: "card email-card", href: e.url, target: "_blank", rel: "noopener" },
-      h("span", { class: "card-flag", text: "✉️", "aria-hidden": "true" }),
-      h("span", { class: "card-main" },
-        h("span", { class: "card-title", text: `Where to go in ${next}` }),
-        h("span", { class: "card-text", text: "Picked from the map, once a month. Free, and one click to leave." }),
-        h("span", { class: "card-meta", text: `${e.label || "Get the monthly email"} →` }))),
+    e.here ? h("div", { class: "card email-card" }, flag, h("div", { class: "card-main" }, words, emailForm()))
+      : h("a", { class: "card email-card", href: e.url, target: "_blank", rel: "noopener" }, flag,
+        h("span", { class: "card-main" }, words, h("span", { class: "card-meta", text: `${e.label || "Get the monthly email"} →` }))),
     h("button", { type: "button", class: "email-hide", "aria-label": "Hide the monthly email", title: "Hide", text: "×",
-      onclick: () => { emailHidden = true; try { localStorage.setItem(EMAIL_KEY, "hidden"); } catch { /* lasts for this visit */ } li.remove(); } }));
+      onclick: () => { emailHidden = true; keepEmail("hidden"); li.remove(); } }));
   return li;
 }
 

@@ -2,6 +2,7 @@
 // Sign in with Google, then the places someone has been and their mystery country record follow them to any
 // device. We keep Google's ID number for a person and not their name or email address. See account/README.md.
 import { cleanAbout } from "./about.js";
+import { join } from "./email.js";
 import { BLANK, cleanPlay, isPlace, mergePlay } from "./merge.js";
 
 const GOOGLE_AUTH = "https://accounts.google.com/o/oauth2/v2/auth", GOOGLE_TOKEN = "https://oauth2.googleapis.com/token";
@@ -142,6 +143,7 @@ async function route(request, env) {
   if (request.method === "POST") {
     // Changes come only from our own pages: another site's page can't send this Origin
     if (request.headers.get("origin") !== env.ORIGIN || !(request.headers.get("content-type") || "").startsWith("application/json")) return reply(403, { error: "not from here" });
+    if (url.pathname === "/api/email") return reply(...await join(request, env));
     const me = await session(request, env);
     if (url.pathname === "/api/signout") {
       if (me) await env.DB.prepare("DELETE FROM sessions WHERE hash = ?1").bind(me.hash).run();
