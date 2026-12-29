@@ -2,8 +2,19 @@
 // the rain (mm) and a rating, Great, Okay or Bad. Writes docs/data/weather.json.
 // Run with `npm run build:weather` after adding a destination, or a guide with best months.
 //
-// The figures are 10 years of daily readings (2015–2024) from NASA POWER (power.larc.nasa.gov), averaged by
-// month. NASA's grid is coarse (about 50 km), so a town in the hills reads as warm as the lowland around it. The
+// The figures are weather stations' long-term averages, in scripts/weather-stations.json: for each place the nearest
+// station to its town, with where it came from (`from`):
+//   WMO   the 1991–2020 normals countries sent the World Meteorological Organization (NCEI accession 0253808)
+//   NOAA  averages of 1991–2024 readings in NOAA's GHCN-Daily and Global Summary of the Month
+//   WWIS  the city averages at worldweather.wmo.int (must be credited)
+//   WIKI  the national weather service's averages, read from the climate table on that Wikipedia page
+// `fix` is what was added for the height between station and town, already in the figures (6.5 °C for every 1,000 m,
+// only where they differ by over 150 m). Don't use NOAA's Global Summary of the Day: its terms bar commercial use of
+// figures from outside the US.
+//
+// A place with no station there, and rain where a station has none, comes from NASA POWER (power.larc.nasa.gov): 10
+// years of daily readings (2015–2024), averaged by month. Checked against stations in December 2026, NASA's highs were
+// 2.3 °C out on average, and up to 8 °C, so find a station for a new place (the build lists those without one). NASA's grid is coarse (about 50 km), so a town in the hills reads as warm as the lowland around it. Its
 // temperatures are put right for the place's own height, which comes from Open-Meteo's elevation service
 // (Copernicus 90 m), at 6.5 °C for every 1,000 m.
 //
@@ -14,7 +25,7 @@
 // height correction then reads it as the summit (Tenerife came out 13 °C too cold, Gran Canaria 10 °C, until
 // 30 November 2026). The build lists any place without a town that its height cools by more than 3 °C. NASA's
 // grid square for a small island or a cold-sea coast is mostly sea, so its summer highs still run 1–4 °C low
-// (the Canaries); where a square just inland is land, the point goes there (Cape Town, by its airport).
+// (it had the Canaries up to 6 °C too cool); where a square just inland is land, the point goes there (Cape Town, by its airport).
 //
 // The rating: Bad if the average high is under 7 °C or over 37 °C, or over 280 mm of rain falls. Great if the
 // high is 17–33 °C with 160 mm of rain or less. Okay in between. (NASA's rain runs high in the wet tropics,
@@ -30,6 +41,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 const read = (name) => JSON.parse(readFileSync(new URL(`../docs/data/${name}.json`, import.meta.url)));
 const countries = read("countries");
 const written = JSON.parse(readFileSync(new URL("weather-points.json", import.meta.url)));
+const stations = JSON.parse(readFileSync(new URL("weather-stations.json", import.meta.url)));
 
 // Big places whose middle is empty country: their weather is taken where people go
 const CITIES = {
@@ -100,15 +112,18 @@ async function nasa(p) {
   return cache[key];
 }
 
-const out = {}, report = [], cooled = [];
+const out = {}, report = [], cooled = [], noStation = [];
 let done = 0;
 async function one(p) {
-  const { cell, m: avg } = await nasa(p);
+  const st = stations[p.id];
+  if (!st) noStation.push(p.id);
+  const { cell, m: avg } = st?.rain ? { cell: 0, m: st.high.map(() => [0, 0, 0]) } : await nasa(p);
   const fix = (cell - height.get(p.id)) * 0.0065;
-  if (!p.at && fix < -3) cooled.push(`${p.id}: ${fix.toFixed(1)} °C at ${Math.round(height.get(p.id))} m`);
+  if (!st && !p.at && fix < -3) cooled.push(`${p.id}: ${fix.toFixed(1)} °C at ${Math.round(height.get(p.id))} m`);
   const best = written[p.id]?.best;
   const months = avg.map(([h, l, r], i) => {
-    const high = h + fix, low = l + fix, rain = r * [31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][i];
+    const high = st ? st.high[i] : h + fix, low = st ? st.low[i] : l + fix;
+    const rain = st?.rain ? st.rain[i] : r * [31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][i];
     let score = rate(round(high), round(rain)); // on the figures shown, so the same figures always rate the same
     if (best?.length) score = best.includes(i + 1) ? "G" : score === "G" ? "O" : score;
     return [round(high), round(low), round(rain), score];
@@ -118,7 +133,7 @@ async function one(p) {
     const agree = best.filter((m) => said.includes(m)).length;
     report.push(`${p.id}: written ${best.join(",")} · figures ${said.join(",") || "none"} (${agree}/${best.length})`);
   }
-  out[p.id] = { ...(p.at && { at: p.at }), m: months, ...(written[p.id]?.also && { s: written[p.id].also }) };
+  out[p.id] = { ...(p.at && { at: p.at }), ...(!st && { n: 1 }), m: months, ...(written[p.id]?.also && { s: written[p.id].also }) };
   if (++done % 25 === 0) console.log(`${done}/${points.length}`);
 }
 
@@ -135,4 +150,5 @@ writeFileSync(new URL("../docs/data/weather.json", import.meta.url),
   "{\n" + Object.entries(sorted).map(([id, w]) => `${JSON.stringify(id)}:${JSON.stringify(w)}`).join(",\n") + "\n}\n");
 console.log(`Weather for ${Object.keys(sorted).length} of ${countries.length} destinations`);
 if (process.argv.includes("--report")) console.log(report.join("\n"));
+if (noStation.length) console.log(`No weather station, so NASA's rougher figures: ${noStation.join(", ")}`);
 if (cooled.length) console.log(`Read on high ground with no town named (add one to weather-points.json if visitors stay lower):\n${cooled.join("\n")}`);

@@ -88,7 +88,7 @@ Below the heading on the map page are the filters, then every scored country (no
 
 Every country, state and island that opens on the map shows a "Top 3 things to do" list near the top of its panel, and the first three show on its card. The lists are in `docs/data/activities.json`, keyed by the country codes in `countries.json`: three short lines each, written by hand. A code with no entry shows no list.
 
-A country's panel has three tabs: Things to do, Weather and Travel advice. The Weather tab rates every month Great, Okay or Bad, with the average high and low and the rain. The figures are in `docs/data/weather.json`, built by `npm run build:weather` from NASA POWER's daily readings for 2015–2024, corrected for height. The rules for each rating are at the top of `scripts/build-weather.mjs`.
+A country's panel has three tabs: Things to do, Weather and Travel advice. The Weather tab rates every month Great, Okay or Bad, with the average high and low and the rain. The figures are in `docs/data/weather.json`, built by `npm run build:weather` from weather stations' long-term averages (`scripts/weather-stations.json`). The few places without a station, and rain where a station has none, use NASA POWER's daily readings for 2015–2024, corrected for height. The rules for each rating are at the top of `scripts/build-weather.mjs`.
 
 There used to be destination guides and a trip planner (removed in November 2026; they are in the git history). The weather for 109 countries is taken at a place they named, with their best months: those are kept in `scripts/weather-points.json` for `npm run build:weather`.
 
@@ -134,7 +134,7 @@ Some shapes are changed from the source map, all at the top of `scripts/build-da
 - Territories the source draws as part of another country get a shape of their own: French Guiana, Guadeloupe, Martinique, Réunion, Mayotte, Caribbean Netherlands, Svalbard and Jan Mayen, Tokelau, Christmas Island and the Cocos (Keeling) Islands.
 - Western Sahara is drawn as the whole territory up to 27°40'N rather than only the strip east of the Moroccan wall.
 
-Weather figures are from [NASA POWER](https://power.larc.nasa.gov). Map shapes are from Natural Earth via [world-atlas](https://github.com/topojson/world-atlas). Country facts are from [mledoze/countries](https://github.com/mledoze/countries) (ODbL). The libraries are [D3](https://d3js.org) and topojson-client (both ISC).
+Weather figures are from the [WMO's 1991–2020 normals](https://doi.org/10.25921/800j-vn07), NOAA's GHCN-Daily, the [World Weather Information Service](https://worldweather.wmo.int), climate tables on Wikipedia (CC BY-SA) and [NASA POWER](https://power.larc.nasa.gov). Map shapes are from Natural Earth via [world-atlas](https://github.com/topojson/world-atlas). Country facts are from [mledoze/countries](https://github.com/mledoze/countries) (ODbL). The libraries are [D3](https://d3js.org) and topojson-client (both ISC).
 
 ## Countries split into states
 
