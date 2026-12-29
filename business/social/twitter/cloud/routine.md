@@ -16,12 +16,17 @@ not trying to just get engagement."
   running; no other page twice in three days (change the month, interest or country when it returns).
 - **Trim:** delete queued posts that fail the test. Judge by link clicks and trip enquiries, not views.
 
+**The set for Wed 30 Dec 2026** (the owner asked to see it first: these exact words, nothing else; ⏎ is a line break). 08:00 the mystery country as usual.
+12:30, picture `/#when=jan&for=hot` (phone, no selector): "Where's hot in January?⏎⏎Pick a month and this map shows you everywhere that's 27° or more.⏎⏎Free, no sign-up: https://thecornerworld.com/#when=jan&for=hot"
+19:30, picture `/plan/samples/central-america/` (phone): "I'll plan your whole trip for you.⏎⏎You get a page like this on your phone: every day hour by hour, every bus, every cost added up.⏎⏎Tap through a sample: https://thecornerworld.com/plan/samples/central-america/"
+Delete anything else queued for that day.
+
 | Page and picture | Words that pass |
 |---|---|
 | `/#when=<mon>&for=hot` (phone, no selector) | Where's hot in January?⏎⏎Pick a month and this map shows you everywhere that's 27° or more.⏎⏎Free, no sign-up: |
 | `/` (desktop) | Can't decide where to go on holiday?⏎⏎I've scored every country out of 10. Say what you like, beaches, food or a low budget, and the map shows you where.⏎⏎Free: |
 | `/#c=<ID>` (phone, no selector) | Thinking about Japan?⏎⏎One page tells you if you need a visa, how long the flight is, when to go and what to see.⏎⏎There's one for every country, free: |
-| `/plan/samples/central-america/` (phone) | I'll plan your whole trip for you.⏎⏎You get a page like this on your phone: every day hour by hour, every bus, every cost added up.⏎⏎Tap through a real one: |
+| `/plan/samples/central-america/` (phone) | I'll plan your whole trip for you.⏎⏎You get a page like this on your phone: every day hour by hour, every bus, every cost added up.⏎⏎Tap through a sample: |
 | `/plan/` (phone) | Want a big trip but not the weeks of planning?⏎⏎Tell me where, when and your budget. You get the whole trip on one page within 5 working days.⏎⏎See how it works: |
 
 **FROM 2026-12-21: 2 A DAY, outranks what is below it** (owner: "yes do it all, cut to 2-3 a day"). X Analytics
