@@ -21,12 +21,12 @@ export function words(date) {
   const day = dayOf(date), no = day - FIRST_DAY + 1;
   const clue = Object.fromEntries(cluesFor(byId.get(answerFor(day, pool)), app).slice(0, 2));
   const best = clue["Best for"].replace(/, ([^,]+)$/, " and $1");
-  const asks = ["Which country is it?", "Where in the world is it?", "Name that country.", "Know it?", "Where am I thinking of?"];
+  const asks = ["Can you guess today's mystery country?", "Guess the country in six tries.", "One country a day. Can you work it out?", "Can you name this country from its clues?", "Today's mystery country: can you get it in six?"]; // the first line says it is a game (owner, 2026-12-29)
   const was = no > 1 && byId.get(answerFor(day - 1, pool));
   return [
-    `${asks[no % asks.length]} Best for ${best}.`,
-    clue.Weather && `${clue.Weather[0].toUpperCase()}${clue.Weather.slice(1)}.`,
-    `Mystery country no. ${no}. Six guesses, and it tells you how far off you are:\nthecornerworld.com/#play`,
+    asks[no % asks.length],
+    `Clues: best for ${best}${clue.Weather ? `, ${clue.Weather}` : ""}.`,
+    `No. ${no}. Each guess tells you how far off you are. Free to play:\nthecornerworld.com/#play`,
     was && `Yesterday's was ${was.name} ${was.flag}`,
   ].filter(Boolean).join("\n\n");
 }
