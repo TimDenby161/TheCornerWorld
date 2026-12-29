@@ -134,7 +134,7 @@ Some shapes are changed from the source map, all at the top of `scripts/build-da
 - Territories the source draws as part of another country get a shape of their own: French Guiana, Guadeloupe, Martinique, Réunion, Mayotte, Caribbean Netherlands, Svalbard and Jan Mayen, Tokelau, Christmas Island and the Cocos (Keeling) Islands.
 - Western Sahara is drawn as the whole territory up to 27°40'N rather than only the strip east of the Moroccan wall.
 
-Weather figures are from the [WMO's 1991–2020 normals](https://doi.org/10.25921/800j-vn07), NOAA's GHCN-Daily, the [World Weather Information Service](https://worldweather.wmo.int), climate tables on Wikipedia (CC BY-SA) and [NASA POWER](https://power.larc.nasa.gov). Map shapes are from Natural Earth via [world-atlas](https://github.com/topojson/world-atlas). Country facts are from [mledoze/countries](https://github.com/mledoze/countries) (ODbL). The libraries are [D3](https://d3js.org) and topojson-client (both ISC).
+Weather figures are from the [WMO's 1991–2020 normals](https://doi.org/10.25921/800j-vn07), NOAA's GHCN-Daily, the [World Weather Information Service](https://worldweather.wmo.int), climate tables on Wikipedia (CC BY-SA), [CRU CL 2.0](https://crudata.uea.ac.uk/cru/data/hrg/) (ODbL) and [NASA POWER](https://power.larc.nasa.gov). Map shapes are from Natural Earth via [world-atlas](https://github.com/topojson/world-atlas). Country facts are from [mledoze/countries](https://github.com/mledoze/countries) (ODbL). The libraries are [D3](https://d3js.org) and topojson-client (both ISC).
 
 ## Countries split into states
 

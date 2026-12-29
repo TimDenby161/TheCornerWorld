@@ -1021,7 +1021,7 @@ function renderResults() {
 function credits() {
   const odbl = () => h("a", { href: "https://opendatacommons.org/licenses/odbl/1-0/", target: "_blank", rel: "noopener", text: "ODbL" });
   return h("p", { class: "credits" },
-    "Map shapes: Natural Earth. Country facts: mledoze/countries (", odbl(), "). Weather: the weather services of WMO members, NOAA, ", h("a", { href: "https://worldweather.wmo.int", target: "_blank", rel: "noopener", text: "World Weather Information Service" }), ", Wikipedia (CC BY-SA) and NASA POWER. ",
+    "Map shapes: Natural Earth. Country facts: mledoze/countries (", odbl(), "). Weather: the weather services of WMO members, NOAA, ", h("a", { href: "https://worldweather.wmo.int", target: "_blank", rel: "noopener", text: "World Weather Information Service" }), ", Wikipedia (CC BY-SA), CRU at the University of East Anglia (ODbL) and NASA POWER. ",
     ...(lgbt.url ? ["LGBT+ laws: ", h("a", { href: lgbt.url, target: "_blank", rel: "noopener", text: "Velasco" }), " (", h("a", { href: lgbt.licenceUrl, target: "_blank", rel: "noopener", text: lgbt.licence }), "), simplified. "] : []), h("a", { href: "places/", text: "Best places" }), " · ", h("a", { href: "scores/", text: "How scores work" }), " · ", h("a", { href: "privacy/", text: "Privacy" }), " · ", h("a", { href: "terms/", text: "Terms" }),
     ...(site.emails?.url ? [" · ", h("a", { href: site.emails.url, target: "_blank", rel: "noopener", text: "Monthly email" })] : []),
     h("br"), "Also from The Corner: ", h("a", { href: "https://thecornerfc.com/", text: "The Corner FC" }), " (football ranks and predictions) · ",
@@ -1124,7 +1124,7 @@ function weatherTab(c) {
         h("td", null, h("span", { class: `wx-tag wx-${r}`, text: RATING[r] })),
         h("td", { text: `${high}° / ${low}°` }),
         h("td", { text: `${rain} mm` }))))),
-    h("p", { class: "note", text: `Averages for ${w.at || `the middle of ${c.name}`}, ${w.n ? "2015–2024, estimated from NASA POWER" : "over many years, from weather station records"}. Great: highs of 17–34 °C and not too wet. Bad: very cold, very hot or very wet. Mountains and coasts can differ a lot, so check the forecast nearer the time.` }));
+    h("p", { class: "note", text: `Averages for ${w.at || `the middle of ${c.name}`}, ${w.n ? "2015–2024, estimated from NASA POWER" : w.c ? "over many years, estimated from the weather stations around it" : "over many years, from weather station records"}. Great: highs of 17–34 °C and not too wet. Bad: very cold, very hot or very wet. Mountains and coasts can differ a lot, so check the forecast nearer the time.` }));
   return kids;
 }
 const RATING_ORDER = ["G", "O", "B"];

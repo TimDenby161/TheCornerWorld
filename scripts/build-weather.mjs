@@ -8,6 +8,8 @@
 //   NOAA  averages of 1991–2024 readings in NOAA's GHCN-Daily and Global Summary of the Month
 //   WWIS  the city averages at worldweather.wmo.int (must be credited)
 //   WIKI  the national weather service's averages, read from the climate table on that Wikipedia page
+//   CRU   where no station is near: the University of East Anglia's CRU CL 2.0 grid, worked out from the stations around
+//         (Open Database License, must be credited). Written out with `c`, so the site calls it an estimate
 // `fix` is what was added for the height between station and town, already in the figures (6.5 °C for every 1,000 m,
 // only where they differ by over 150 m). Don't use NOAA's Global Summary of the Day: its terms bar commercial use of
 // figures from outside the US.
@@ -136,7 +138,7 @@ async function one(p) {
     const agree = best.filter((m) => said.includes(m)).length;
     report.push(`${p.id}: written ${best.join(",")} · figures ${said.join(",") || "none"} (${agree}/${best.length})`);
   }
-  out[p.id] = { ...(p.at && { at: p.at }), ...(!st?.high && { n: 1 }), m: months, ...(written[p.id]?.also && { s: written[p.id].also }) };
+  out[p.id] = { ...(p.at && { at: p.at }), ...(!st?.high && { n: 1 }), ...(st?.from === "CRU" && { c: 1 }), m: months, ...(written[p.id]?.also && { s: written[p.id].also }) };
   if (++done % 25 === 0) console.log(`${done}/${points.length}`);
 }
 

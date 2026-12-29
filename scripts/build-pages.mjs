@@ -355,7 +355,7 @@ ${weatherRows}
 ${advice != null ? `<h2 class="section">Before you go</h2>\n<p class="note"><span id="entry-note">Entry rules are for a British citizen passport, from GOV.UK on ${entryDate}.</span> They change, so read the <a href="https://www.gov.uk/foreign-travel-advice/${esc(advice)}" target="_blank" rel="noopener">UK government's travel advice for ${esc(parent ? parent.name : c.name)}</a> before you book.</p>` : ""}
 <div class="place-cta"><p><b>Want ${esc(c.name)} planned for you?</b> Every day hour by hour, every cost added up.</p><a class="primary" href="../../plan/">See what you get</a></div>
 ${emailLine}
-<p class="credits">Weather: long-term averages from the weather services of WMO members, NOAA, <a href="https://worldweather.wmo.int" rel="noopener">World Weather Information Service</a>, Wikipedia (CC BY-SA) and NASA POWER. Map: Natural Earth. Entry rules: GOV.UK, Open Government Licence v3.0. Scores and bucket lists: The Corner World.</p>`;
+<p class="credits">Weather: long-term averages from the weather services of WMO members, NOAA, <a href="https://worldweather.wmo.int" rel="noopener">World Weather Information Service</a>, Wikipedia (CC BY-SA), CRU at the University of East Anglia (<a href="https://opendatacommons.org/licenses/odbl/1-0/" rel="noopener">ODbL</a>) and NASA POWER. Map: Natural Earth. Entry rules: GOV.UK, Open Government Licence v3.0. Scores and bucket lists: The Corner World.</p>`;
   return page({
     up: "../../", path: `places/${slug}/`, index: true, body, footer: "short", kind: "wide place", script: ["visitor.js", "place.js"],
     title: `Best time to visit ${full}: weather, things to do and scores | ${NAME}`, description,
@@ -426,7 +426,7 @@ ${(() => { // Japan, worked through from its own marks, so the sum is always rig
 <p class="note">The Budget score on a place's page is the cost once you're there. On the map, Budget also counts the flights: it's the average of the cost there and a score for the distance from where you fly from, so the same place can score differently for someone in London and someone in Sydney. You can change where you fly from on the map.</p>
 
 <h2 class="section">The weather</h2>
-<p class="note">The weather isn't a score. Each month is rated Great, Okay or Bad from weather stations' long-term averages at or near a main town (a few remote places are NASA estimates). The When filter also counts a place's seasons, such as the northern lights or snow for skiing, as good months.</p>
+<p class="note">The weather isn't a score. Each month is rated Great, Okay or Bad from weather stations' long-term averages at or near a main town (a few remote places are estimates). The When filter also counts a place's seasons, such as the northern lights or snow for skiing, as good months.</p>
 
 <h2 class="section">What the scores aren't</h2>
 <p class="note">They're our opinion, to help you choose where to go. The Safety score isn't a safety assessment: before you travel, read the <a href="https://www.gov.uk/foreign-travel-advice" target="_blank" rel="noopener">UK government's travel advice</a> for the country.</p>
