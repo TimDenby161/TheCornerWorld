@@ -161,14 +161,18 @@ function whenText(id) {
   const best = greatMonths(id);
   return [best.length && `Great weather ${monthRanges(best)}`, ...Object.entries(seasons(id)).map(([what, months]) => `${what} ${monthRanges(months)}`)].filter(Boolean).join(" · ");
 }
-// "Hot weather": an average high of HOT °C or more in the month chosen, or, with no month chosen, in at least
-// HOT_MONTHS months of the year
-const HOT = 27, HOT_MONTHS = 4;
-function hot(id, month) {
-  const m = weatherOf(id)?.m;
-  if (!m) return false;
-  return month ? m[month - 1][0] >= HOT : m.filter((x) => x[0] >= HOT).length >= HOT_MONTHS;
-}
+// Temperature: the visitor's own range of average daily highs (state.temp, [from, to] in °C, or null for any). The
+// slider's two ends are open: 0 takes everywhere colder too, and 40 everywhere hotter.
+const TEMP = [0, 40], HOT = 27, HOT_MONTHS = 4;
+const inTemp = (high, [from, to]) => (from <= TEMP[0] || high >= from) && (to >= TEMP[1] || high <= to);
+const tempRange = (from, to) => (from <= TEMP[0] && to >= TEMP[1] ? null : [from, to]);
+const tempText = ([from, to]) => (to >= TEMP[1] ? `${from}°C or more` : from <= TEMP[0] ? `${to}°C or less` : `${from}–${to}°C`);
+// Whoever asks for a temperature has said what is too hot or too cold for them, so a month needn't be rated Great
+// (which stops at 33 °C, and so hid Cambodia in April from anyone looking for heat): it only has to be dry enough.
+const DRY = 160; // mm of rain in the month, the same limit as Great's (scripts/build-weather.mjs)
+const monthSuits = (id, month, anyTemp) => goodMonths(id).includes(month) || Boolean(anyTemp && weatherOf(id)?.m?.[month - 1][2] <= DRY);
+// The months a place is in the range picked and good to go
+const tempMonths = (id) => (weatherOf(id)?.m || []).flatMap((m, i) => (inTemp(m[0], state.temp) && monthSuits(id, i + 1, true) ? [i + 1] : []));
 const GREAT_LABELS = ["Food", "Activities", "Budget", "Families", "Safety"];
 // The destinations the list and "Surprise me" choose from: every country, state, island and region with scores of
 // its own. Each is judged on its own scores and weather, not its country's.
@@ -181,7 +185,7 @@ function scoreBadge(score, colour, value = score.overall, title = `Scores ${scor
   return badge;
 }
 let globe = null, play = null, account = null; // the mystery country and Where I've been (assets/play.js); signing in (assets/account.js)
-const state = { home: "GBR", info: "overview", more: false, view: null, cameFrom: null, selected: null, city: null, query: "", sort: "score", month: 0, hot: false, lgbt: false, region: "", great: new Set(), likes: new Set(), scroll: 0 };
+const state = { home: "GBR", info: "overview", more: false, view: null, cameFrom: null, selected: null, city: null, query: "", sort: "score", month: 0, temp: null, tempOpen: false, lgbt: false, region: "", great: new Set(), likes: new Set(), scroll: 0 };
 
 // ---------- just for you, kept in this browser ----------
 
@@ -539,7 +543,7 @@ function hideHint() {
   $("#hint").classList.add("gone");
 }
 
-function filtersActive() { return Boolean(state.query.trim() || state.month || state.hot || state.lgbt || state.region || state.great.size || state.likes.size); }
+function filtersActive() { return Boolean(state.query.trim() || state.month || state.temp || state.lgbt || state.region || state.great.size || state.likes.size); }
 // Whether anything narrows the list: the filters, or the quiz
 const narrowed = () => filtersActive() || quizOn();
 
@@ -561,8 +565,8 @@ function matches(id) {
     const names = [c.name, byId.get(c.within)?.name].filter(Boolean);
     if (!names.some((n) => n.toLowerCase().split(/[\s-]+/).some((w) => w.startsWith(q)) || n.toLowerCase().startsWith(q))) return false;
   }
-  if (state.month && !goodMonths(id).includes(state.month)) return false;
-  if (state.hot && !hot(id, state.month)) return false;
+  if (state.month && !monthSuits(id, state.month, state.temp || (quizOn() && quiz.heat))) return false;
+  if (state.temp) { const months = tempMonths(id); if (state.month ? !months.includes(state.month) : !months.length) return false; }
   // Skiing in a month means snow that month, not a sunny July in the Alps
   if (state.month && state.likes.has(ratings.interests.indexOf("Skiing")) && !seasons(id).Skiing?.includes(state.month)) return false;
   if (state.region && c.region !== state.region) return false;
@@ -848,8 +852,53 @@ function renderDiscover() {
   const flip = (set, i) => { if (set.has(i)) set.delete(i); else set.add(i); };
   const greatChip = (label) => { const i = GREAT_LABELS.indexOf(label); return toggle(label, () => state.great.has(i), () => flip(state.great, i), { class: "chip", title: `${ratings.categories[i] || label}: ${GREAT} or more out of 10` }); };
   const likeChip = (label) => { const i = ratings.interests.indexOf(label); return toggle(label, () => state.likes.has(i), () => flip(state.likes, i), { class: "chip", title: `${label}: ${GREAT} or more out of 10` }); };
-  const hotChip = toggle("Hot", () => state.hot, () => { state.hot = !state.hot; },
-    { class: "chip", title: `Hot weather: average highs of ${HOT} °C or more in the month chosen (with no month chosen, for at least ${HOT_MONTHS} months of the year)` });
+  // Temperature: a button that opens a slider with two ends, and says the range picked
+  const tempChip = h("button", { type: "button", class: "chip temp-btn", "aria-controls": "temp", onclick: () => { state.tempOpen = !state.tempOpen; for (const sync of syncs) sync(); fit(); } });
+  const tempValue = h("output", { class: "temp-value" }), tempWhen = h("span");
+  const slide = (end, label) => h("input", { type: "range", min: TEMP[0], max: TEMP[1], step: 1, "aria-label": label,
+    oninput: () => moveTemp(end, Number(ends[end].value)), onchange: writeAddress });
+  let sliding = 0;
+  const moveTemp = (end, v) => {
+    const range = [...(state.temp || TEMP)];
+    range[end] = end ? clamp(v, range[0] + 1, TEMP[1]) : clamp(v, TEMP[0], range[1] - 1); // the ends can't cross
+    state.temp = tempRange(...range);
+    syncTemp();
+    // One redraw a frame, however fast the drag; the address waits for the end of it (Safari limits how often it changes)
+    sliding ||= requestAnimationFrame(() => { sliding = 0; renderResults(); paint(); });
+  };
+  const ends = [slide(0, "Coldest"), slide(1, "Hottest")];
+  // A finger or mouse anywhere on the track takes the nearer end, so two ends side by side never hide each other; at
+  // the same distance, the way it moves decides. The inputs themselves are for the keyboard and screen readers.
+  const track = h("div", { class: "temp-track" }, ends);
+  const THUMB = 26; // as --thumb-w in home.css
+  let held = null;
+  const slideTo = (e) => {
+    const box = track.getBoundingClientRect(), [from, to] = state.temp || TEMP;
+    const at = TEMP[0] + clamp((e.clientX - box.left - THUMB / 2) / (box.width - THUMB), 0, 1) * (TEMP[1] - TEMP[0]);
+    held.end ??= Math.abs(at - from) === Math.abs(at - to) ? null : Math.abs(at - from) < Math.abs(at - to) ? 0 : 1;
+    if (held.end === null) return;
+    if (!held.focused) { held.focused = true; ends[held.end].focus({ preventScroll: true, focusVisible: false }); }
+    moveTemp(held.end, Math.round(at));
+  };
+  track.addEventListener("pointerdown", (e) => { if (e.button || held) return; e.preventDefault(); held = { id: e.pointerId, end: null }; track.setPointerCapture(e.pointerId); slideTo(e); });
+  track.addEventListener("pointermove", (e) => { if (held?.id === e.pointerId) slideTo(e); });
+  for (const type of ["pointerup", "pointercancel"]) track.addEventListener(type, (e) => { if (held?.id === e.pointerId) { held = null; writeAddress(); } });
+  const temp = h("div", { class: "temp", id: "temp", role: "group", "aria-label": "Temperature" }, h("div", { class: "temp-head" }, tempWhen, tempValue), track);
+  const syncTemp = () => {
+    const [from, to] = state.temp || TEMP;
+    ends[0].value = from; ends[1].value = to;
+    for (const [end, v] of [from, to].entries()) ends[end].setAttribute("aria-valuetext", (end ? v >= TEMP[1] : v <= TEMP[0]) ? "No limit" : `${v}°C`);
+    track.style.setProperty("--from", (from - TEMP[0]) / (TEMP[1] - TEMP[0]));
+    track.style.setProperty("--to", (to - TEMP[0]) / (TEMP[1] - TEMP[0]));
+    tempWhen.textContent = `Daytime high${state.month ? ` in ${MONTHS_LONG[state.month - 1]}` : ", any month"}`;
+    tempValue.textContent = state.temp ? tempText(state.temp) : "Any";
+    temp.hidden = !state.tempOpen;
+    tempChip.textContent = state.temp ? tempText(state.temp) : "Temperature";
+    tempChip.setAttribute("aria-label", state.temp ? `Temperature: ${tempText(state.temp)}` : "Temperature");
+    tempChip.setAttribute("aria-expanded", String(state.tempOpen));
+    tempChip.classList.toggle("on", Boolean(state.temp));
+  };
+  syncs.push(syncTemp);
   const lgbtChip = Object.keys(lgbt.laws).length > 0 && toggle("LGBT+", () => state.lgbt, () => { state.lgbt = !state.lgbt; },
     { class: "chip", title: "LGBT+ friendly by law: same-sex couples can marry or register a partnership, and no law punishes LGBT+ people" });
   const FIRST = ["Food", "Budget", "Families"];
@@ -878,8 +927,8 @@ function renderDiscover() {
     mine.replaceChildren(h("span", { text: `Suits you: ${quizWords().join(", ")}` }), h("button", { type: "button", class: "link", text: "Turn off", onclick: () => { about.set("on", false); refresh(); } }));
   });
   const filters = h("div", { class: "filters" }, h("div", { class: "pick-row" }, where, when),
-    h("div", { class: "chips grid3", role: "group", "aria-label": `Great for: scores ${GREAT} or more` }, likeChip("Beaches"), hotChip, greatChip("Budget"), greatChip("Families"), greatChip("Food"), more),
-    rest, mine);
+    h("div", { class: "chips grid3", role: "group", "aria-label": `Great for: scores ${GREAT} or more` }, likeChip("Beaches"), tempChip, greatChip("Budget"), greatChip("Families"), greatChip("Food"), more),
+    temp, rest, mine);
   for (const sync of syncs) sync();
   // The results narrow to a country as you type its name
   const find = h("input", {
@@ -891,7 +940,7 @@ function renderDiscover() {
       else if (e.key === "Escape" && state.query) { e.preventDefault(); e.stopPropagation(); state.query = e.target.value = ""; renderResults(); paint(); }
     },
   });
-  state.clear = () => { state.month = 0; state.hot = false; state.lgbt = false; state.region = ""; state.query = find.value = ""; state.great.clear(); state.likes.clear(); refresh(); };
+  state.clear = () => { state.month = 0; state.temp = null; state.lgbt = false; state.region = ""; state.query = find.value = ""; state.great.clear(); state.likes.clear(); refresh(); };
 
   panel.replaceChildren(
     // How many destinations are left sits beside the heading, so a phone's first screen is the heading and the filters
@@ -952,7 +1001,9 @@ function renderResults() {
               h("span", { class: "card-title" }, c.name, isChecked(id) && h("span", { class: "check-mark", title: "Scores checked by hand", "aria-label": "Scores checked by hand", text: " ✓" }),
                 hasBeen(id) && h("span", { class: "been-tag", text: "Been" })),
               h("span", { class: "card-sub", text: [c.within ? byId.get(c.within).name : c.subregion || c.region,
-                best.length ? `best ${monthRanges(best)}` : also && `${also[0].toLowerCase()} ${monthRanges(also[1])}`].filter(Boolean).join(" · ") }),
+                // With a temperature picked: when it is that warm there, or how warm it is in the month picked
+                state.temp ? (state.month ? `${weatherOf(id).m[state.month - 1][0]}°C in ${MONTHS[state.month - 1]}` : `${tempText(state.temp)} ${monthRanges(tempMonths(id))}`)
+                : best.length ? `best ${monthRanges(best)}` : also && `${also[0].toLowerCase()} ${monthRanges(also[1])}`].filter(Boolean).join(" · ") }),
               warn && h("span", { class: "card-warn", text: `⚠ ${warn.title}` })),
             scoreBadge(score, colour(chosenScore(score)), chosenScore(score), badgeTitle(chosenScore(score)))));
         });
@@ -1262,7 +1313,7 @@ function renderCity() {
 // ---------- the address ----------
 
 // The address carries the view, so a link opens the map as it was shared: the filters in words
-// (#when=feb&for=beaches,budget&where=europe) and the place on show (#c=JPN, &city=…). when=now and
+// (#when=feb&for=beaches,budget&where=europe&temp=20-25) and the place on show (#c=JPN, &city=…). when=now and
 // when=next mean this month and next, for links that stay right all year. Typing in the country box isn't kept.
 const word = (s) => (s || "").trim().toLowerCase();
 function addressFor() {
@@ -1272,8 +1323,9 @@ function addressFor() {
   if (state.city) parts.push(`city=${state.city}`);
   if (state.region) parts.push(`where=${word(state.region)}`);
   if (state.month) parts.push(`when=${word(MONTHS[state.month - 1])}`);
-  const fors = [...[...state.great].sort().map((i) => word(GREAT_LABELS[i])), ...[...state.likes].sort().map((i) => word(ratings.interests[i])), ...(state.hot ? ["hot"] : []), ...(state.lgbt ? ["lgbt"] : [])];
+  const fors = [...[...state.great].sort().map((i) => word(GREAT_LABELS[i])), ...[...state.likes].sort().map((i) => word(ratings.interests[i])), ...(state.lgbt ? ["lgbt"] : [])];
   if (fors.length) parts.push(`for=${fors.join(",")}`);
+  if (state.temp) parts.push(`temp=${state.temp.join("-")}`);
   if (state.sort === "name") parts.push("sort=az");
   return parts.length ? `#${parts.join("&")}` : location.pathname + location.search;
 }
@@ -1302,14 +1354,16 @@ function readFilters(params) {
   state.region = Object.keys(REGIONS).find((r) => word(r) === word(params.get("where"))) || "";
   const when = word(params.get("when")), now = new Date().getMonth();
   state.month = when === "now" ? now + 1 : when === "next" ? (now + 1) % 12 + 1 : MONTHS.findIndex((m) => word(m) === when.slice(0, 3)) + 1;
-  state.great.clear(); state.likes.clear(); state.hot = false; state.lgbt = false;
+  state.great.clear(); state.likes.clear(); state.temp = null; state.lgbt = false;
   for (const w of word(params.get("for")).split(",")) {
     const g = GREAT_LABELS.findIndex((x) => word(x) === w), l = ratings.interests.findIndex((x) => word(x) === w);
     if (g >= 0) state.great.add(g);
     if (l >= 0) state.likes.add(l);
-    if (w === "hot") state.hot = true;
+    if (w === "hot") state.temp = [HOT, TEMP[1]]; // links from before the slider
     if (w === "lgbt") state.lgbt = true;
   }
+  const range = /^(\d+)-(\d+)$/.exec(params.get("temp") || "")?.slice(1).map((n) => clamp(Number(n), ...TEMP));
+  if (range && range[0] < range[1]) state.temp = tempRange(...range);
   state.sort = word(params.get("sort")) === "az" ? "name" : "score";
 }
 
