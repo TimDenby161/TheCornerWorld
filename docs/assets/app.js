@@ -168,7 +168,7 @@ const inTemp = (high, [from, to]) => (from <= TEMP[0] || high >= from) && (to >=
 const tempRange = (from, to) => (from <= TEMP[0] && to >= TEMP[1] ? null : [from, to]);
 const tempText = ([from, to]) => (to >= TEMP[1] ? `${from}°C or more` : from <= TEMP[0] ? `${to}°C or less` : `${from}–${to}°C`);
 // Whoever asks for a temperature has said what is too hot or too cold for them, so a month needn't be rated Great
-// (which stops at 33 °C, and so hid Cambodia in April from anyone looking for heat): it only has to be dry enough.
+// (which stops at 34 °C, and so hid Cambodia in April from anyone looking for heat): it only has to be dry enough.
 const DRY = 160; // mm of rain in the month, the same limit as Great's (scripts/build-weather.mjs)
 const monthSuits = (id, month, anyTemp) => goodMonths(id).includes(month) || Boolean(anyTemp && weatherOf(id)?.m?.[month - 1][2] <= DRY);
 // The months a place is in the range picked and good to go
@@ -1124,7 +1124,7 @@ function weatherTab(c) {
         h("td", null, h("span", { class: `wx-tag wx-${r}`, text: RATING[r] })),
         h("td", { text: `${high}° / ${low}°` }),
         h("td", { text: `${rain} mm` }))))),
-    h("p", { class: "note", text: `Averages for ${w.at || `the middle of ${c.name}`}, ${w.n ? "2015–2024, estimated from NASA POWER" : "over many years, from weather station records"}. Great: highs of 17–33 °C and not too wet. Bad: very cold, very hot or very wet. Mountains and coasts can differ a lot, so check the forecast nearer the time.` }));
+    h("p", { class: "note", text: `Averages for ${w.at || `the middle of ${c.name}`}, ${w.n ? "2015–2024, estimated from NASA POWER" : "over many years, from weather station records"}. Great: highs of 17–34 °C and not too wet. Bad: very cold, very hot or very wet. Mountains and coasts can differ a lot, so check the forecast nearer the time.` }));
   return kids;
 }
 const RATING_ORDER = ["G", "O", "B"];

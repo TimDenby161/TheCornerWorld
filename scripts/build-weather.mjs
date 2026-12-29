@@ -28,7 +28,7 @@
 // (it had the Canaries up to 6 °C too cool); where a square just inland is land, the point goes there (Cape Town, by its airport).
 //
 // The rating: Bad if the average high is under 7 °C or over 37 °C, or over 280 mm of rain falls. Great if the
-// high is 17–33 °C with 160 mm of rain or less. Okay in between. (NASA's rain runs high in the wet tropics,
+// high is 17–34 °C with 160 mm of rain or less. Okay in between. (NASA's rain runs high in the wet tropics,
 // hence the generous limits.) Best months written by hand in weather-points.json (`best`, kept from the old
 // destination guides) come first: they are that country's Great months, and no other month of it is Great.
 //
@@ -84,7 +84,7 @@ for (let i = 0; i < points.length; i += 100) {
 const round = (n) => Math.round(n);
 function rate(high, rain) {
   if (high < 7 || high > 37 || rain > 280) return "B";
-  if (high >= 17 && high <= 33 && rain <= 160) return "G";
+  if (high >= 17 && high <= 34 && rain <= 160) return "G";
   return "O";
 }
 
