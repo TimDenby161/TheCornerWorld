@@ -12,7 +12,10 @@
 // only where they differ by over 150 m). Don't use NOAA's Global Summary of the Day: its terms bar commercial use of
 // figures from outside the US.
 //
-// A place with no station there, and rain where a station has none, comes from NASA POWER (power.larc.nasa.gov): 10
+// `rainFrom` and `rainStation` say where the rain is from when it isn't that station; an entry with rain only has no
+// station for its temperatures.
+//
+// Whatever isn't there comes from NASA POWER (power.larc.nasa.gov): 10
 // years of daily readings (2015–2024), averaged by month. Checked against stations in December 2026, NASA's highs were
 // 2.3 °C out on average, and up to 8 °C, so find a station for a new place (the build lists those without one). NASA's grid is coarse (about 50 km), so a town in the hills reads as warm as the lowland around it. Its
 // temperatures are put right for the place's own height, which comes from Open-Meteo's elevation service
@@ -116,13 +119,13 @@ const out = {}, report = [], cooled = [], noStation = [];
 let done = 0;
 async function one(p) {
   const st = stations[p.id];
-  if (!st) noStation.push(p.id);
-  const { cell, m: avg } = st?.rain ? { cell: 0, m: st.high.map(() => [0, 0, 0]) } : await nasa(p);
+  if (!st?.high || !st.rain) noStation.push(`${p.id}${st?.rain ? " (temperatures only)" : st?.high ? " (rain only)" : ""}`);
+  const { cell, m: avg } = st?.high && st.rain ? { cell: 0, m: st.high.map(() => [0, 0, 0]) } : await nasa(p);
   const fix = (cell - height.get(p.id)) * 0.0065;
-  if (!st && !p.at && fix < -3) cooled.push(`${p.id}: ${fix.toFixed(1)} °C at ${Math.round(height.get(p.id))} m`);
+  if (!st?.high && !p.at && fix < -3) cooled.push(`${p.id}: ${fix.toFixed(1)} °C at ${Math.round(height.get(p.id))} m`);
   const best = written[p.id]?.best;
   const months = avg.map(([h, l, r], i) => {
-    const high = st ? st.high[i] : h + fix, low = st ? st.low[i] : l + fix;
+    const high = st?.high ? st.high[i] : h + fix, low = st?.high ? st.low[i] : l + fix;
     const rain = st?.rain ? st.rain[i] : r * [31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][i];
     let score = rate(round(high), round(rain)); // on the figures shown, so the same figures always rate the same
     if (best?.length) score = best.includes(i + 1) ? "G" : score === "G" ? "O" : score;
@@ -133,7 +136,7 @@ async function one(p) {
     const agree = best.filter((m) => said.includes(m)).length;
     report.push(`${p.id}: written ${best.join(",")} · figures ${said.join(",") || "none"} (${agree}/${best.length})`);
   }
-  out[p.id] = { ...(p.at && { at: p.at }), ...(!st && { n: 1 }), m: months, ...(written[p.id]?.also && { s: written[p.id].also }) };
+  out[p.id] = { ...(p.at && { at: p.at }), ...(!st?.high && { n: 1 }), m: months, ...(written[p.id]?.also && { s: written[p.id].also }) };
   if (++done % 25 === 0) console.log(`${done}/${points.length}`);
 }
 
