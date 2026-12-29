@@ -21,6 +21,11 @@ not trying to just get engagement."
 19:30, picture `/plan/samples/central-america/` (phone): "I'll plan your whole trip for you.⏎⏎You get a page like this on your phone: every day hour by hour, every bus, every cost added up.⏎⏎Tap through a sample: https://thecornerworld.com/plan/samples/central-america/"
 Delete anything else queued for that day.
 
+**The set for Thu 31 Dec 2026** (same rule: these exact words, nothing else). 08:00 the mystery country as usual, made that morning.
+12:30, picture `/` (desktop): "Can't decide where to go in 2027?⏎⏎I've scored every country out of 10. Say what you like, beaches, food or a low budget, and the map shows you where.⏎⏎Free: https://thecornerworld.com/"
+19:30, picture `/#c=JPN` (phone, no selector): "Thinking about Japan?⏎⏎One page tells you if you need a visa, how long the flight is and what to see.⏎⏎There's one for every country, free: https://thecornerworld.com/#c=JPN"
+Delete anything else queued for that day.
+
 | Page and picture | Words that pass |
 |---|---|
 | `/#when=<mon>&for=hot` (phone, no selector) | Where's hot in January?⏎⏎Pick a month and this map shows you everywhere that's 27° or more.⏎⏎Free, no sign-up: |
