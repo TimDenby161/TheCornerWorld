@@ -561,9 +561,11 @@ function matches(id) {
   if (!c || !score) return false;
   const q = state.query.trim().toLowerCase();
   if (q) {
-    // The country box: a word in the country's name (or the country it is part of) starts with what was typed
-    const names = [c.name, byId.get(c.within)?.name].filter(Boolean);
-    if (!names.some((n) => n.toLowerCase().split(/[\s-]+/).some((w) => w.startsWith(q)) || n.toLowerCase().startsWith(q))) return false;
+    // The country box: a word in the place's name (or its country's, or its island group's) starts with what was
+    // typed, or a part of the world was typed: "Europe", "South America". As in places.js.
+    const names = [c.name, byId.get(c.within)?.name, c.group, c.group === "Canary Islands" && "Canaries"].filter(Boolean);
+    const inWorld = (q.length > 3 && c.region.toLowerCase().startsWith(q)) || c.subregion?.toLowerCase() === q;
+    if (!inWorld && !names.some((n) => n.toLowerCase().split(/[\s-]+/).some((w) => w.startsWith(q)) || n.toLowerCase().startsWith(q))) return false;
   }
   if (state.month && !monthSuits(id, state.month, state.temp || (quizOn() && quiz.heat))) return false;
   if (state.temp) { const months = tempMonths(id); if (state.month ? !months.includes(state.month) : !months.length) return false; }
