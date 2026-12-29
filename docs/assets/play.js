@@ -32,6 +32,14 @@ function answerFor(day, pool) {
   return [...pool].sort((a, b) => hash(`${a}${round}`) - hash(`${b}${round}`) || (a < b ? -1 : 1))[at];
 }
 
+// The picture on a clue's card
+const PICTURES = { food: "🍜", activities: "🎟️", "low costs": "💷", families: "👨‍👩‍👧", safety: "🛟", beaches: "🏖️", history: "🏛️", wildlife: "🦁", hiking: "🥾", relax: "🧘", skiing: "⛷️", culture: "🎭", nightlife: "🍸" };
+const DOING = [[/\b(hike|trek|walk|climb|volcano|mountain)/i, "🥾"], [/\b(dive|diving|snorkel|reef)/i, "🤿"], [/\b(beach|swim|surf|island|lagoon)/i, "🏖️"], [/\b(boat|sail|cruise|kayak|raft|canoe|ferry|river|lake)/i, "🛶"], [/\b(train|railway)/i, "🚆"], [/\b(drive|road|ruta|route)/i, "🚗"],
+  [/\b(safari|wildlife|gorilla|lion|elephant|whale|penguin|bird|turtle|lemur)/i, "🦁"], [/\b(ski|snow|ice|glacier)/i, "❄️"], [/\b(eat|food|wine|taste|drink|coffee|market)/i, "🍽️"], [/\b(temple|ruin|fort|castle|church|mosque|monaster|cathedral|palace|pyramid|old town|museum|tomb)/i, "🏛️"]];
+const pictureOf = (key, text) => (key === "Best for" ? PICTURES[text.split(", ").find((w) => !["food", "activities", "low costs", "families", "safety"].includes(w)) || text.split(", ")[0]] || "⭐"
+  : key === "To do" ? DOING.find(([is]) => is.test(text))?.[1] || "🎒" : { Weather: "☀️", "Starts with": "🔤", Capital: "🏙️", Languages: "💬" }[key]);
+const upper = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
 // One clue to start and one more after each wrong guess, from the site's own data, vague to plain
 function cluesFor(c, app) {
   const out = [];
@@ -41,7 +49,8 @@ function cluesFor(c, app) {
   const wx = app.weatherOf(c.id)?.m;
   if (wx) {
     const highs = wx.map((m) => m[0]), good = app.greatMonths(c.id);
-    out.push(["Weather", `highs of ${Math.min(...highs)}° to ${Math.max(...highs)}° through the year${good.length ? `, best ${good.length === 12 ? "all year" : app.monthRanges(good)}` : ""}`]);
+    out.push(["Weather", `highs of ${Math.min(...highs)}° to ${Math.max(...highs)}° through the year${good.length ? `, best ${good.length === 12 ? "all year" : app.monthRanges(good)}` : ""}`,
+      { title: `${Math.min(...highs)}° to ${Math.max(...highs)}° highs`, text: good.length ? `Best ${good.length === 12 ? "all year" : app.monthRanges(good)}` : "No best months" }]);
   }
   // Things to do, least famous first, with the country's own name (or the start of it: Zambezi) blanked out
   const stems = c.name.split(/[\s-]+/).filter((w) => w.length > 3).map((w) => plain(w).slice(0, 4));
@@ -64,10 +73,13 @@ window.createPlay = (app) => {
   const site = () => location.origin + location.pathname;
 
   // The rows both pages share: a way back, and the title
-  const head = (title, side) => [
+  const head = (title, side, more) => [
     h("div", { class: "panel-top" }, h("button", { type: "button", class: "back", onclick: () => app.open(null) }, icon("back"), "All countries"), side),
-    h("h1", { class: "hero", text: title }),
+    h("div", { class: "play-head" }, h("h1", { class: "hero", text: title }), more),
   ];
+  // Colours and sizes worked out here go on through the DOM: the security policy blocks style="" attributes
+  const styled = (el, vars) => { for (const [k, v] of Object.entries(vars)) el.style.setProperty(k, v); return el; };
+  const tile = (value, label) => h("div", { class: "figure" }, h("dt", { text: label }), h("dd", { text: value }));
 
   // Countries whose name, or a word in it, starts with what was typed; the closest first
   function find(text) {
@@ -166,18 +178,26 @@ window.createPlay = (app) => {
     return [h("div", { class: "search find" }, icon("search"), field), list];
   }
 
+  // Each guess is a bar that fills the closer it is, with the way to go; the colours are the globe's
+  const colourOf = (id) => app.scoreScale()(id === game.answer ? 10 : warmth(id) / 10);
   function guessRows() {
-    return h("ol", { class: "guesses", "aria-label": "Your guesses" }, Array.from({ length: TRIES }, (_, i) => {
-      const id = game.guesses[i];
-      if (!id) return h("li", { class: "guess none", "aria-label": `Guess ${i + 1}, not used`, text: String(i + 1) });
-      const c = byId.get(id), right = id === game.answer, { km, arrow } = hint(id);
-      const row = h("li", { class: `guess${right ? " right" : ""}`, title: right ? c.name : `${c.name}: ${km.toLocaleString("en-GB")} km away, go ${arrow[1]}` },
-        h("span", { class: "guess-name", text: `${c.flag} ${c.name}` }),
-        h("b", null, right ? "✓" : `${km.toLocaleString("en-GB")} km `, !right && h("span", { "aria-hidden": "true", text: arrow[0] }), !right && h("span", { class: "sr-only", text: `, go ${arrow[1]}` })));
-      row.style.setProperty("--warm", app.scoreScale()(right ? 10 : warmth(id) / 10));
-      return row;
+    return h("ol", { class: "guesses", "aria-label": "Your guesses" }, game.guesses.map((id) => {
+      const c = byId.get(id), right = id === game.answer, { km, arrow } = hint(id), far = `${km.toLocaleString("en-GB")} km`;
+      const go = h("span", { class: "guess-go", "aria-hidden": "true", text: right ? "✓" : "" });
+      if (!right) go.append(icon("up"));
+      return styled(h("li", { class: "guess", title: right ? c.name : `${c.name}: ${far} away, go ${arrow[1]}` },
+        h("span", { class: "guess-flag", text: c.flag, "aria-hidden": "true" }), h("span", { class: "guess-name", text: c.name }),
+        h("b", null, right ? "Got it" : far, !right && h("span", { class: "sr-only", text: ` away, go ${arrow[1]}` })), go),
+      { "--warm": colourOf(id), "--near": `${right ? 100 : Math.max(12, Math.round(100 - km / 125))}%`, "--turn": `${ARROWS.indexOf(arrow) * 45}deg` });
     }));
   }
+  const tries = () => h("span", { class: "tries" }, !over() && `Guess ${game.guesses.length + 1} of ${TRIES}`,
+    h("span", { class: "dots", "aria-hidden": "true" }, Array.from({ length: TRIES }, (_, i) => (game.guesses[i] ? styled(h("i", { class: "on" }), { "--warm": colourOf(game.guesses[i]) }) : h("i")))));
+  const clueCard = ([key, text, card], i, all) => {
+    const fresh = i === all.length - 1 && i > 0;
+    return h("div", { class: fresh ? "clue new" : "clue" }, h("span", { class: "clue-pic", "aria-hidden": "true", text: pictureOf(key, text) }),
+      h("dt", { text: card?.title || key }), h("dd", { text: upper(card?.text || text) }), fresh && h("span", { class: "clue-new", text: "New clue" }));
+  };
 
   function shareResult() {
     const squares = game.guesses.map((id) => { const w = warmth(id); return id === game.answer ? "📍" : w >= 65 ? "🟩" : w >= 50 ? "🟨" : w >= 35 ? "🟧" : "🟥"; }).join("");
@@ -191,7 +211,7 @@ window.createPlay = (app) => {
   function renderPlay() {
     const today = game.day > 0, run = streak();
     const kids = head(today ? "Mystery country" : "Practice round",
-      today && h("span", { class: "run", title: `Best run: ${count(saved.best, "day")}` }, run ? `🔥 ${count(run, "day")}` : `No. ${game.day - FIRST_DAY + 1}`));
+      today && h("span", { class: run ? "run hot" : "run", title: `Best run: ${count(saved.best, "day")}` }, run ? `🔥 ${count(run, "day")}` : `No. ${game.day - FIRST_DAY + 1}`), tries());
     if (over()) {
       const c = byId.get(game.answer);
       const share = h("button", { type: "button", class: "primary", text: "Share result" });
@@ -201,26 +221,26 @@ window.createPlay = (app) => {
         pictures.open("game", { number, score, solved: solved(), rows, tries: TRIES, run },
           { name: `mystery-country-${number}`, alt: `Mystery country number ${number}: ${score}`, words: shareResult(), url: `${site()}#play` });
       });
-      kids.push(h("div", { class: "answer", role: "status" },
+      kids.push(h("div", { class: solved() ? "answer won" : "answer", role: "status" },
         h("span", { class: "flag big", text: c.flag, "aria-hidden": "true" }),
         h("div", null,
           h("p", { class: "muted", text: solved() ? `Got it in ${game.guesses.length}. It was` : "Not this time. It was" }),
           h("h2", { class: "answer-name", text: c.name }),
           app.beenButton(c))),
-        h("div", { class: "play-actions" },
+        h("div", { class: "play-actions evenly" },
           today && share,
           h("button", { type: "button", class: today ? "small" : "primary", text: "See scores", title: `Open ${c.name}`, onclick: () => app.select(c.id) }),
           h("button", { type: "button", class: "small", text: today ? "Practice" : "Play another", onclick: practice })),
         guessRows());
       if (today) kids.push(
-        h("dl", { class: "record" }, [["Played", saved.played], ["Found", saved.won], ["Run", run], ["Best run", saved.best]].map(([k, v]) => h("div", null, h("dt", { text: k }), h("dd", { text: String(v) })))),
-        h("p", { class: "note", text: `Next country in ${untilNext()}.` }),
-        app.account.footnote("play"));
+        h("dl", { class: "record" }, [["Played", saved.played], ["Found", saved.won], ["Run", run ? `🔥 ${run}` : 0], ["Best run", saved.best]].map(([k, v]) => tile(String(v), k))),
+        h("p", { class: "note next-one", text: `Next country in ${untilNext()}` }),
+        !app.account.signedIn && app.account.footnote("play"));
       else kids.push(h("p", { class: "note", text: "Practice rounds don't count towards your run." }));
     } else {
       const shown = cluesFor(byId.get(game.answer), app).slice(0, game.guesses.length + 1);
       kids.push(
-        h("dl", { class: "clues", "aria-live": "polite" }, shown.map(([k, v], i) => h("div", { class: i === shown.length - 1 ? "new" : "" }, h("dt", { text: k }), h("dd", { text: v })))));
+        h("dl", { class: "clues", "aria-live": "polite" }, shown.map(clueCard)));
       if (pending) {
         const c = byId.get(pending);
         kids.push(h("div", { class: "pending" },
@@ -242,6 +262,20 @@ window.createPlay = (app) => {
     app.paint();
     show();
   }
+  // How far round the world the places ticked reach, all from data/countries.json
+  const AIMS = [5, 10, 25, 50, 75, 100, 150, 200];
+  function beenStats(list) {
+    // A country with only some of its states ticked counts for those states' land. Antarctica isn't anyone's land
+    const landOf = (c) => (app.been.has(c.id) ? c.area : Math.min(c.area, c.parts.reduce((sum, p) => sum + (app.been.has(p.id) ? p.area : 0), 0)));
+    const inhabited = (c) => c.id !== "ATA", total = (cs, of) => cs.filter(inhabited).reduce((sum, c) => sum + of(c), 0);
+    const home = byId.get(state.home), km = (c) => Math.round(d3.geoDistance([home.lng, home.lat], [c.lng, c.lat]) * 6371);
+    const most = (of) => list.reduce((a, b) => (of(b) > of(a) ? b : a));
+    const land = total(list, landOf) / total(wholes, (c) => c.area) * 100, far = most(km);
+    return { land: land >= 1 ? `${Math.round(land)}%` : "Under 1%", languages: new Set(list.flatMap((c) => c.languages)).size, currencies: new Set(list.flatMap((c) => c.currencies)).size,
+      far, km: km(far), north: most((c) => c.lat), south: most((c) => -c.lat) };
+  }
+  const ring = (cls, share, ...kids) => styled(h("span", { class: `ring ${cls}` }, h("span", null, kids)), { "--share": `${share * 100}%` });
+  const bestLeft = () => wholes.filter((c) => !visited(c) && app.ratings.scores[c.id] && !app.warningOf(c)).sort((a, b) => app.scoreOf(b).overall - app.scoreOf(a).overall || a.name.localeCompare(b.name)).slice(0, 3);
   let offered = []; // places in a link that aren't ticked here yet
 
   function renderBeen() {
@@ -249,27 +283,39 @@ window.createPlay = (app) => {
     // The link carries the ticks after the #, which browsers don't send to any server
     const url = `${site()}#been=${[...app.been].join(",")}`;
     
-    const bar = (done, all) => { const i = h("i"); i.style.width = `${done / all * 100}%`; return h("span", { class: "bar" }, i); };
     const parts = Object.keys(app.REGIONS).map((r) => { const all = wholes.filter((c) => c.region === r); return [r, all.filter(visited).length, all.length]; });
     share.addEventListener("click", () => pictures.open("map", { list, all: wholes.length, regions: parts, visited: (c) => app.been.has(c.id) || app.been.has(c.within) || (!c.within && !c.parts.length && visited(c)) }, {
       name: "where-ive-been", alt: `A map of the world with ${count(list.length, "place")} lit up`,
       words: `I've been to ${count(list.length, "country or territory", "countries and territories")}. Where have you been?`, url: `${site()}#been`,
       more: { label: "Copy my list", text: url, said: "Link copied. Opening it on another phone or computer offers to add these places." } }));
+    const some = list.length > 0, stats = some && beenStats(list), aim = AIMS.find((n) => n > list.length) || wholes.length, reached = parts.filter(([, done]) => done).length;
+    const find = picker("been-find", "Add a country or tap the map", (id) => { const c = byId.get(id); app.fly(c, 4); flip(c); panel.scrollTop = 0; if (matchMedia("(pointer: fine)").matches) panel.querySelector("#been-find")?.focus({ preventScroll: true }); }, visited);
+    const add = h("button", { type: "button", class: "add-place", text: "+ Add a place", onclick: () => { const box = panel.querySelector("#been-find"); box.focus({ preventScroll: true }); box.closest(".search").previousElementSibling.scrollIntoView({ block: "start" }); } });
+    const place = (label, c, text = c.name) => h("button", { type: "button", title: `Open ${c.name}`, onclick: () => app.select(c.id) }, h("span", { text: label }), `${c.flag} ${text}`);
+    const shareRow = some && h("div", { class: "play-actions evenly" }, share);
     panel.replaceChildren(...[
-      ...head("Where I've been", list.length > 0 && h("span", { class: "run", text: `${Math.max(1, Math.round(list.length / wholes.length * 100))}%` })),
+      ...head("Where I've been", some && h("span", { class: "run", text: `${Math.max(1, Math.round(list.length / wholes.length * 100))}% of the world` }), some && add),
       offered.length > 0 && h("div", { class: "offer" },
         h("p", { text: `This link has ${count(offered.length, "place")} you haven't ticked. Add ${offered.length === 1 ? "it" : "them"} to your map?` }),
         h("div", { class: "play-actions" },
           h("button", { type: "button", class: "primary", text: "Add to my map", onclick: () => { for (const id of offered) app.setBeen(id, true); offered = []; app.paint(); show(); } }),
           h("button", { type: "button", class: "small", text: "No thanks", onclick: () => { offered = []; show(); } }))),
-      h("p", { class: "been-count" }, h("b", { text: String(list.length) }), ` of ${wholes.length} countries and territories`),
-      ...picker("been-find", "Add a country or tap the map", (id) => { const c = byId.get(id); app.fly(c, 4); flip(c); if (matchMedia("(pointer: fine)").matches) panel.querySelector("#been-find")?.focus(); }, visited),
-      h("ul", { class: "parts" }, parts.map(([r, done, all]) => h("li", null,
-        h("button", { type: "button", title: `Turn the globe to ${r}`, onclick: () => app.globe.flyTo(app.REGIONS[r]) }, h("span", { text: r }), bar(done, all), h("b", { text: `${done}/${all}` }))))),
-      app.account.footnote("been"),
-      list.length > 0 && h("div", { class: "play-actions" }, share),
-      list.length > 0 && h("p", { class: "tags been-tags" }, list.map((c) => h("button", { type: "button", class: "tag", title: `Open ${c.name}`, onclick: () => app.select(c.id) }, `${c.flag} ${c.name}`))),
-      !app.account.signedIn && h("p", { class: "note", text: `Kept in this browser only.${list.length ? " To move it to another phone or computer, press Share my map, then Copy my list, and open the link there." : ""}` }),
+      h("div", { class: "been-top" }, ring("big", list.length / wholes.length, h("b", { text: String(list.length) }), h("small", { text: `of ${wholes.length}` })),
+        h("div", { class: "been-aim" }, h("strong", { text: some ? `${aim - list.length} to go until ${aim}` : "Tick your first place" }), h("p", { text: "Countries and territories" }),
+          h("span", { class: "bar" }, styled(h("i"), { width: `${list.length / aim * 100}%` })),
+          some && h("p", { text: reached === parts.length ? `All ${reached} parts of the world` : `${reached} of ${parts.length} parts of the world` }))),
+      ...(some ? [] : find),
+      h("ul", { class: "parts" }, [...parts].sort((a, b) => b[1] - a[1]).map(([r, done, all]) => h("li", null,
+        h("button", { type: "button", title: `Turn the globe to ${r}`, onclick: () => app.globe.flyTo(app.REGIONS[r]) }, ring("", done / all, String(done)), r, h("small", { text: `of ${all}` }))))),
+      some && h("dl", { class: "record been-stats" }, tile(stats.land, "of the world's land"), tile(String(stats.languages), stats.languages === 1 ? "official language" : "official languages"), tile(String(stats.currencies), stats.currencies === 1 ? "currency" : "currencies")),
+      list.length > 1 && h("div", { class: "been-far" }, place("Furthest", stats.far, `${stats.km.toLocaleString("en-GB")} km`), place("Furthest north", stats.north), place("Furthest south", stats.south)),
+      shareRow,
+      !app.account.signedIn && app.account.footnote("been"),
+      h("h2", { class: "been-title", text: some ? "Best places you haven't been" : "Good places to start" }),
+      h("div", { class: "been-next" }, bestLeft().map((c) => h("button", { type: "button", onclick: () => app.select(c.id) }, h("span", { text: c.flag, "aria-hidden": "true" }), h("span", { text: c.name }), app.scoreBadge(app.scoreOf(c), app.scoreScale()(app.scoreOf(c).overall))))),
+      ...(some ? [h("h2", { class: "been-title", text: `Your ${count(list.length, "place")}` }), ...find] : []),
+      some && h("p", { class: "tags been-tags" }, list.map((c) => h("button", { type: "button", class: "tag", title: `Open ${c.name}`, onclick: () => app.select(c.id) }, `${c.flag} ${c.name}`))),
+      h("p", { class: "note", text: app.account.signedIn ? "Saved in your account." : `Kept in this browser only.${some ? " To move it to another phone or computer, press Share my map, then Copy my list, and open the link there." : ""}` }),
     ].filter(Boolean));
   }
 
@@ -280,7 +326,7 @@ window.createPlay = (app) => {
     if (state.view === "play") { if (!game || (game.day && game.day !== dayOf())) daily(); renderPlay(); }
     else renderBeen();
     // On a phone the sheet rests just tall enough for what is on it
-    app.fit([...panel.children].at(-1));
+    app.fit(state.view === "been" && panel.querySelector(".play-actions.evenly") || [...panel.children].at(-1));
   }
   function pick(c) {
     if (state.view === "account") return app.select(c.id);

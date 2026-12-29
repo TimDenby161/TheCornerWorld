@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/index.js";
 import { mergePlay, cleanPlay, isPlace, BLANK } from "../src/merge.js";
-import { ANSWERS, LIKES, cleanAbout } from "../src/about.js";
+import { ANSWERS, LIKES, RANGES, cleanAbout } from "../src/about.js";
 import { environment, google, kit } from "./fake.mjs";
 import { readFileSync } from "node:fs";
 
@@ -78,7 +78,7 @@ test("changes need our own page, a sign-in and sense", async () => {
   assert.equal((await post(env, "/api/delete", cookie, {}, { origin: "null" })).status, 403);
   assert.equal((await post(env, "/api/sync", "", {})).status, 401);
   assert.equal((await post(env, "/api/sync", "__Host-tcw=made-up", {})).status, 401);
-  for (const body of ["{", { add: ["<b>"] }, { add: "FRA" }, { add: Array(601).fill("FRA") }, { play: null }, { play: { streak: -1 } }, { play: { day: today + 9 } }, { play: { streak: 50 } }, { about: null }, { about: { name: "Ann" } }, { about: { budget: "lots" } }, { about: { home: "<b>" } }, { about: { likes: ["Food", "Food"] } }, { about: { likes: ["Golf"] } }, { about: { on: 1 } }, { about: { toString: "" } }])
+  for (const body of ["{", { add: ["<b>"] }, { add: "FRA" }, { add: Array(601).fill("FRA") }, { play: null }, { play: { streak: -1 } }, { play: { day: today + 9 } }, { play: { streak: 50 } }, { about: null }, { about: { name: "Ann" } }, { about: { budget: "lots" } }, { about: { heat: [28, 18] } }, { about: { heat: [0, 41] } }, { about: { pace: [1.5, 4] } }, { about: { budget: [3] } }, { about: { places: [0, 1] } }, { about: { home: "<b>" } }, { about: { likes: ["Food", "Food"] } }, { about: { likes: ["Golf"] } }, { about: { on: 1 } }, { about: { toString: "" } }])
     assert.equal((await post(env, "/api/sync", cookie, body)).status, 400, JSON.stringify(body).slice(0, 40));
   assert.equal((await post(env, "/api/sync", cookie, "x".repeat(20001))).status, 413);
   assert.equal((await get(env, "/api/nothing")).status, 404);
@@ -94,12 +94,18 @@ test("About you follows a person, one answer at a time", async () => {
   await post(env, "/api/sync", b.cookie, { about: { likes: [], on: false } });
   assert.deepEqual(await about(a), { home: "GBR", on: false, heat: "hot" });
   assert.deepEqual(await about(other), {});
+  await post(env, "/api/sync", a.cookie, { about: { heat: [18, 28], budget: [3, 7] } });
+  assert.deepEqual(await about(b), { home: "GBR", on: false, heat: [18, 28], budget: [3, 7] });
 });
 
 test("the page asks only what the account can keep", () => {
   const app = readFileSync(new URL("../../docs/assets/app.js", import.meta.url), "utf8");
   const quiz = new Function(`return ${app.match(/const QUIZ = (\[[\s\S]*?\n\]);/)[1]}`)();
-  assert.deepEqual(Object.fromEntries(quiz.map((q) => [q.key, q.options.map(([v]) => v).filter(Boolean)])), ANSWERS);
+  assert.deepEqual(quiz.map((q) => q.key).sort(), Object.keys(ANSWERS).sort());
+  for (const q of quiz) if (q.range) assert.deepEqual(q.range, RANGES[q.key]); else assert.ok(ANSWERS[q.key].includes(q.yes), q.key);
+  // The words kept before the ranges are all still understood, as ranges the account can keep
+  const old = new Function(`return ${app.match(/const OLD = (\{[\s\S]*?\n\});/)[1]}`)();
+  for (const key of Object.keys(RANGES)) for (const word of ANSWERS[key]) assert.deepEqual(cleanAbout({ [key]: old[key][word] }), { [key]: old[key][word] }, `${key} ${word}`);
   assert.deepEqual(["Food", ...JSON.parse(readFileSync(new URL("../../docs/data/ratings.json", import.meta.url), "utf8")).interests].sort(), [...LIKES].sort());
   assert.deepEqual(cleanAbout({}), {});
 });

@@ -120,13 +120,33 @@ window.createAccount = (app) => {
       syncs.push(() => b.setAttribute("aria-pressed", String(isOn())));
       return b;
     };
-    const row = (label, ...body) => h("div", { class: "about-row" }, h("p", { class: "about-label", text: label }), ...body);
+    // A range: a slider with two ends, and what it says. The whole width is "Any", which is no answer
+    const ranged = (q) => {
+      const said = h("output", { class: "temp-value" });
+      let next = null, frame = 0;
+      const slider = app.twoEnds({ lo: q.range[0], hi: q.range[1], names: [`${q.label}, from`, `${q.label}, to`],
+        says: (v, end) => (q.words ? about.rangeText(q, [v, v]) : app.tempSays(v, end)),
+        change: (range) => {
+          next = about.cleanRange(q, range);
+          said.textContent = about.rangeText(q, next);
+          // One redraw of the map a frame, however fast the drag
+          frame ||= requestAnimationFrame(() => { frame = 0; about.set(q.key, next); sync(); });
+        } });
+      slider.track.classList.add(`of-${q.key}`);
+      syncs.push(() => { const value = about.get(q.key); slider.set(value || q.range); said.textContent = about.rangeText(q, value); });
+      return h("div", { class: "about-range", role: "group", "aria-label": q.label }, h("div", { class: "temp-head" }, h("span", { class: "about-label", text: q.label }), said), slider.track);
+    };
+    const switched = (q) => {
+      const box = h("input", { type: "checkbox", role: "switch", onchange: () => { about.set(q.key, box.checked ? q.yes : ""); sync(); } });
+      syncs.push(() => { box.checked = about.get(q.key) === q.yes; });
+      return h("label", null, q.label, box);
+    };
     const page = [
       h("div", { class: "about-row" }, h("label", { class: "about-label", for: "home", text: "Flying from" }),
         h("select", { id: "home", class: "home-pick", onchange: (e) => { about.set("home", e.target.value); sync(); } },
           about.homes().map(([id, name]) => h("option", { value: id, selected: id === about.get("home"), text: name })))),
-      ...about.QUIZ.map((q) => row(q.label, h("div", { class: "seg-row", role: "group", "aria-label": q.label },
-        q.options.map(([value, label]) => choice(label, () => about.get(q.key) === value, () => about.set(q.key, value)))))),
+      ...about.QUIZ.filter((q) => q.range).map(ranged),
+      h("div", { class: "about-switches" }, about.QUIZ.filter((q) => q.yes).map(switched)),
       h("div", { class: "about-likes" }, h("p", { class: "about-label", text: "What you like" }),
         h("div", { class: "chips", role: "group", "aria-label": "What you like" }, about.likes.map((name) =>
           choice(name, () => about.get("likes").includes(name), () => about.set("likes", about.likes.filter((l) => (l === name) !== about.get("likes").includes(l))), { class: "chip" })))),

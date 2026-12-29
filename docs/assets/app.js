@@ -20,6 +20,7 @@ const REGIONS = {
 const ICONS = {
   search: "M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14zM21 21l-4.3-4.3",
   back: "M19 12H5M11 18l-6-6 6-6",
+  up: "M12 20V4M5 11l7-7 7 7",
   close: "M6 6l12 12M18 6L6 18",
   share: "M12 15V3M7 8l5-5 5 5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7",
 };
@@ -166,6 +167,7 @@ function whenText(id) {
 const TEMP = [0, 40], HOT = 27, HOT_MONTHS = 4;
 const inTemp = (high, [from, to]) => (from <= TEMP[0] || high >= from) && (to >= TEMP[1] || high <= to);
 const tempRange = (from, to) => (from <= TEMP[0] && to >= TEMP[1] ? null : [from, to]);
+const tempSays = (v, end) => ((end ? v >= TEMP[1] : v <= TEMP[0]) ? "No limit" : `${v}°C`);
 const tempText = ([from, to]) => (to >= TEMP[1] ? `${from}°C or more` : from <= TEMP[0] ? `${to}°C or less` : `${from}–${to}°C`);
 // Whoever asks for a temperature has said what is too hot or too cold for them, so a month needn't be rated Great
 // (which stops at 34 °C, and so hid Cambodia in April from anyone looking for heat): it only has to be dry enough.
@@ -208,26 +210,49 @@ function setBeen(id, yes) {
 // and the map. Each question's first choice is "no preference". A place must also
 // suit the answers as a whole (SUITS).
 // `on` turns it all off without losing the answers. account/src/about.js keeps the same lists.
+// A range is [from, to], and "" is any; `words` name its fifths. The rest are switches, on when `yes`.
 const QUIZ = [
-  { key: "places", label: "Places", options: [["", "Any"], ["new", "Somewhere new"], ["been", "Been before"]] },
-  { key: "budget", label: "Budget", options: [["", "Any"], ["low", "Tight"], ["mid", "Middle"], ["high", "Splash out"]] },
-  { key: "heat", label: "Heat", options: [["", "Any"], ["hot", "Hot"], ["warm", "Warm"], ["cool", "Cool"]] },
-  { key: "pace", label: "Pace", options: [["", "Any"], ["slow", "Slow"], ["packed", "Packed"]] },
-  { key: "kids", label: "Taking kids", options: [["", "No"], ["yes", "Yes"]] },
+  { key: "heat", label: "Temperature", range: [0, 40] },
+  { key: "budget", label: "Budget", range: [0, 10], words: ["Tight", "Low", "Middle", "High", "Splash out"] },
+  { key: "pace", label: "Pace", range: [0, 10], words: ["Slow", "Easy", "Balanced", "Busy", "Packed"] },
+  { key: "places", label: "Somewhere new", yes: "new" },
+  { key: "kids", label: "Taking kids", yes: "yes" },
 ];
+// What the answers were before the ranges (29 December 2026), in browsers and accounts since then
+const OLD = {
+  heat: { hot: [27, 40], warm: [18, 28], cool: [0, 18] },
+  budget: { low: [0, 4], mid: [0, 6], high: [5, 10] },
+  pace: { slow: [0, 4], packed: [6, 10] },
+};
+const rangeWord = (q, v) => q.words[Math.min(4, Math.floor(v / 2.01))];
+function rangeText(q, value) {
+  if (!value) return "Any";
+  if (!q.words) return tempText(value);
+  const [from, to] = value.map((v) => rangeWord(q, v));
+  return from === to ? from : `${from} to ${to.toLowerCase()}`;
+}
+// A range as it can be kept: whole numbers inside its limits, and "" for the whole width
+function cleanRange(q, value) {
+  const range = Array.isArray(value) ? value : OLD[q.key][value], [lo, hi] = q.range;
+  if (!range || range.length !== 2 || !range.every(Number.isInteger) || range[0] < lo || range[1] > hi || range[0] >= range[1]) return "";
+  return range[0] === lo && range[1] === hi ? "" : [...range];
+}
 let quiz = { on: false, likes: [] };
 const likesToAsk = () => ["Food", ...ratings.interests];
 const answered = () => QUIZ.some((q) => quiz[q.key]) || quiz.likes.length > 0;
 const quizOn = () => quiz.on && answered();
-const quizWords = () => [...quiz.likes.map((l) => l.toLowerCase()), ...QUIZ.flatMap((q) => (!quiz[q.key] ? [] : q.key === "kids" ? ["with kids"] : [q.options.find(([v]) => v === quiz[q.key])?.[1].toLowerCase()]))].filter(Boolean);
+const quizWords = () => [...quiz.likes.map((l) => l.toLowerCase()), ...QUIZ.flatMap((q) => (!quiz[q.key] ? [] : q.key === "kids" ? ["with kids"] : q.key === "places" ? ["somewhere new"] : q.words ? [`${rangeText(q, quiz[q.key]).toLowerCase()} ${q.key}`] : [tempText(quiz[q.key])]))];
 // Answers from storage or the account: only ones this page asks are taken
 function takeQuiz(from) {
   quiz = { on: Boolean(from?.on), likes: Array.isArray(from?.likes) ? likesToAsk().filter((l) => from.likes.includes(l)) : [] };
-  for (const q of QUIZ) if (q.options.some(([v]) => v && v === from?.[q.key])) quiz[q.key] = from[q.key];
+  for (const q of QUIZ) {
+    if (q.range) { const range = cleanRange(q, from?.[q.key]); if (range) quiz[q.key] = range; }
+    else if (from?.[q.key] === q.yes) quiz[q.key] = q.yes;
+  }
 }
 // What Your account and assets/account.js work with: the answers, and the country flown from once someone has picked it
 const about = {
-  QUIZ, get likes() { return likesToAsk(); },
+  QUIZ, rangeText, cleanRange, get likes() { return likesToAsk(); },
   get: (key) => (key === "home" ? state.home : key === "likes" ? quiz.likes : quiz[key] || ""),
   get answered() { return answered(); },
   set(key, value) {
@@ -257,22 +282,22 @@ const about = {
   count: () => listed().filter(matches).length,
   homes: () => countries.filter((c) => !c.within || byId.has(c.within)).map((c) => [c.id, c.within ? `${c.name} (${byId.get(c.within).name})` : c.name]).sort((a, b) => a[1].localeCompare(b[1])),
 };
-// Heat is judged in the month picked under When, or, with none, in at least HOT_MONTHS months of the year
-const WARM = [18, 28], COOL = 18;
+// Temperature is judged in the month picked under When, or, with none, in at least HOT_MONTHS months of the year
+// What a place costs on the Budget slider's scale: 0 the cheapest, 10 the dearest
+const spend = (score) => 10 - score.parts[BUDGET];
+const middle = ([from, to]) => (from + to) / 2;
 const SUITS = 6.5; // how well a place must suit the answers, out of 10 (quizScore), to be shown
 function quizFits(id, score) {
   if (!quizOn()) return true;
   // Never somewhere under a travel warning, and only places that score well on the answers themselves
   if (warningOf(byId.get(id)) || quizScore(score) < SUITS) return false;
   if (quiz.places === "new" && hasBeen(id)) return false;
-  if (quiz.places === "been" && !hasBeen(id)) return false;
-  if (quiz.budget === "low" && score.parts[BUDGET] < 6) return false;
-  if (quiz.budget === "mid" && score.parts[BUDGET] < 4) return false;
+  if (quiz.budget && (spend(score) < quiz.budget[0] || spend(score) > quiz.budget[1])) return false;
   if (quiz.kids && score.parts[ratings.categories.indexOf("Family friendly")] < 6) return false;
   if (quiz.heat) {
     const m = weatherOf(id)?.m;
     if (!m) return false;
-    const fit = (high) => (quiz.heat === "hot" ? high >= HOT : quiz.heat === "warm" ? high >= WARM[0] && high <= WARM[1] : high < COOL);
+    const fit = (high) => inTemp(high, quiz.heat);
     if (state.month ? !fit(m[state.month - 1][0]) : m.filter((x) => fit(x[0])).length < HOT_MONTHS) return false;
   }
   return true;
@@ -284,14 +309,15 @@ function quizScore(score) {
   const like = (name) => score.likes[ratings.interests.indexOf(name)];
   const liked = quiz.likes.map((name) => (name === "Food" ? score.parts[0] : like(name))).filter((n) => typeof n === "number");
   const suits = liked.length > 0 && liked.reduce((a, b) => a + b, 0) / liked.length;
+  const slow = quiz.pace && middle(quiz.pace) < 4.5, packed = quiz.pace && middle(quiz.pace) > 5.5; // a range round the middle asks for neither
   const more = [
     suits, suits,
     quiz.kids && score.parts[ratings.categories.indexOf("Family friendly")],
-    quiz.budget === "low" && score.parts[BUDGET],
-    quiz.budget === "high" && score.parts[0],
-    quiz.pace === "slow" && Math.max(like("Relax") ?? 0, like("Beaches") ?? 0),
-    quiz.pace === "packed" && score.parts[1],
-    quiz.pace === "packed" && Math.max(like("Culture") ?? 0, like("History") ?? 0),
+    quiz.budget && quiz.budget[1] <= 4 && score.parts[BUDGET],
+    quiz.budget && quiz.budget[0] >= 5 && score.parts[0],
+    slow && Math.max(like("Relax") ?? 0, like("Beaches") ?? 0),
+    packed && score.parts[1],
+    packed && Math.max(like("Culture") ?? 0, like("History") ?? 0),
   ].filter((n) => typeof n === "number");
   return Math.round((score.overall * 2 + more.reduce((a, b) => a + b, 0)) / (2 + more.length) * 10) / 10;
 }
@@ -357,6 +383,41 @@ function monthRanges(months) {
     runs.push(i === j ? MONTHS[i] : `${MONTHS[i]}–${MONTHS[j]}`);
   }
   return runs.join(", ");
+}
+
+// A slider with two ends, [from, to] between lo and hi: `change` is told each move, `done` when a drag ends, and
+// `says(value, end)` is what a screen reader hears. set() shows a range. Used by Temperature and by Your account.
+function twoEnds({ lo, hi, names, says, change, done }) {
+  let range = [lo, hi];
+  const show = () => {
+    range.forEach((v, end) => { ends[end].value = v; ends[end].setAttribute("aria-valuetext", says(v, end)); });
+    track.style.setProperty("--from", (range[0] - lo) / (hi - lo));
+    track.style.setProperty("--to", (range[1] - lo) / (hi - lo));
+  };
+  const move = (end, v) => {
+    range[end] = end ? clamp(v, range[0] + 1, hi) : clamp(v, lo, range[1] - 1); // the ends can't cross
+    show();
+    change([...range]);
+  };
+  const ends = names.map((name, end) => h("input", { type: "range", min: lo, max: hi, step: 1, "aria-label": name, oninput: () => move(end, Number(ends[end].value)), onchange: () => done?.() }));
+  // A finger or mouse anywhere on the track takes the nearer end, so two ends side by side never hide each other; at
+  // the same distance, the way it moves decides. The inputs themselves are for the keyboard and screen readers.
+  const track = h("div", { class: "temp-track" }, ends);
+  const THUMB = 26; // as --thumb-w in home.css
+  let held = null;
+  const slideTo = (e) => {
+    const box = track.getBoundingClientRect(), [from, to] = range;
+    const at = lo + clamp((e.clientX - box.left - THUMB / 2) / (box.width - THUMB), 0, 1) * (hi - lo);
+    held.end ??= Math.abs(at - from) === Math.abs(at - to) ? null : Math.abs(at - from) < Math.abs(at - to) ? 0 : 1;
+    if (held.end === null) return;
+    if (!held.focused) { held.focused = true; ends[held.end].focus({ preventScroll: true, focusVisible: false }); }
+    move(held.end, Math.round(at));
+  };
+  track.addEventListener("pointerdown", (e) => { if (e.button || held) return; e.preventDefault(); held = { id: e.pointerId, end: null }; track.setPointerCapture(e.pointerId); slideTo(e); });
+  track.addEventListener("pointermove", (e) => { if (held?.id === e.pointerId) slideTo(e); });
+  for (const type of ["pointerup", "pointercancel"]) track.addEventListener(type, (e) => { if (held?.id === e.pointerId) { held = null; done?.(); } });
+  show();
+  return { track, set(to) { range = [...to]; show(); } };
 }
 
 // ---------- booking links ----------
@@ -706,7 +767,7 @@ async function surprise() {
 // Half is tall enough for the filters and the search box (measured in renderDiscover), which leaves the globe the rest of the screen, or
 // for the facts on a place (renderDestination): up to 62% of the screen
 let filtersFit = 0;
-const SNAPS = { peek: () => 124, half: () => Math.round(clamp(filtersFit, innerHeight * (state.selected || state.view ? 0.47 : 0.3), innerHeight * 0.62)), full: () => innerHeight - 72 };
+const SNAPS = { peek: () => 124, half: () => Math.round(clamp(filtersFit, innerHeight * (state.selected || state.view ? 0.47 : 0.3), innerHeight * (state.view ? 0.77 : 0.62))), full: () => innerHeight - 72 };
 let snap = "half";
 
 function setSnap(name, animate = true) {
@@ -857,41 +918,16 @@ function renderDiscover() {
   // Temperature: a button that opens a slider with two ends, and says the range picked
   const tempChip = h("button", { type: "button", class: "chip temp-btn", "aria-controls": "temp", onclick: () => { state.tempOpen = !state.tempOpen; for (const sync of syncs) sync(); fit(); } });
   const tempValue = h("output", { class: "temp-value" }), tempWhen = h("span");
-  const slide = (end, label) => h("input", { type: "range", min: TEMP[0], max: TEMP[1], step: 1, "aria-label": label,
-    oninput: () => moveTemp(end, Number(ends[end].value)), onchange: writeAddress });
   let sliding = 0;
-  const moveTemp = (end, v) => {
-    const range = [...(state.temp || TEMP)];
-    range[end] = end ? clamp(v, range[0] + 1, TEMP[1]) : clamp(v, TEMP[0], range[1] - 1); // the ends can't cross
+  const slider = twoEnds({ lo: TEMP[0], hi: TEMP[1], names: ["Coldest", "Hottest"], says: tempSays, done: writeAddress, change: (range) => {
     state.temp = tempRange(...range);
     syncTemp();
     // One redraw a frame, however fast the drag; the address waits for the end of it (Safari limits how often it changes)
     sliding ||= requestAnimationFrame(() => { sliding = 0; renderResults(); paint(); });
-  };
-  const ends = [slide(0, "Coldest"), slide(1, "Hottest")];
-  // A finger or mouse anywhere on the track takes the nearer end, so two ends side by side never hide each other; at
-  // the same distance, the way it moves decides. The inputs themselves are for the keyboard and screen readers.
-  const track = h("div", { class: "temp-track" }, ends);
-  const THUMB = 26; // as --thumb-w in home.css
-  let held = null;
-  const slideTo = (e) => {
-    const box = track.getBoundingClientRect(), [from, to] = state.temp || TEMP;
-    const at = TEMP[0] + clamp((e.clientX - box.left - THUMB / 2) / (box.width - THUMB), 0, 1) * (TEMP[1] - TEMP[0]);
-    held.end ??= Math.abs(at - from) === Math.abs(at - to) ? null : Math.abs(at - from) < Math.abs(at - to) ? 0 : 1;
-    if (held.end === null) return;
-    if (!held.focused) { held.focused = true; ends[held.end].focus({ preventScroll: true, focusVisible: false }); }
-    moveTemp(held.end, Math.round(at));
-  };
-  track.addEventListener("pointerdown", (e) => { if (e.button || held) return; e.preventDefault(); held = { id: e.pointerId, end: null }; track.setPointerCapture(e.pointerId); slideTo(e); });
-  track.addEventListener("pointermove", (e) => { if (held?.id === e.pointerId) slideTo(e); });
-  for (const type of ["pointerup", "pointercancel"]) track.addEventListener(type, (e) => { if (held?.id === e.pointerId) { held = null; writeAddress(); } });
-  const temp = h("div", { class: "temp", id: "temp", role: "group", "aria-label": "Temperature" }, h("div", { class: "temp-head" }, tempWhen, tempValue), track);
+  } });
+  const temp = h("div", { class: "temp", id: "temp", role: "group", "aria-label": "Temperature" }, h("div", { class: "temp-head" }, tempWhen, tempValue), slider.track);
   const syncTemp = () => {
-    const [from, to] = state.temp || TEMP;
-    ends[0].value = from; ends[1].value = to;
-    for (const [end, v] of [from, to].entries()) ends[end].setAttribute("aria-valuetext", (end ? v >= TEMP[1] : v <= TEMP[0]) ? "No limit" : `${v}°C`);
-    track.style.setProperty("--from", (from - TEMP[0]) / (TEMP[1] - TEMP[0]));
-    track.style.setProperty("--to", (to - TEMP[0]) / (TEMP[1] - TEMP[0]));
+    slider.set(state.temp || TEMP);
     tempWhen.textContent = `Daytime high${state.month ? ` in ${MONTHS_LONG[state.month - 1]}` : ", any month"}`;
     tempValue.textContent = state.temp ? tempText(state.temp) : "Any";
     temp.hidden = !state.tempOpen;
@@ -1441,7 +1477,7 @@ async function start() {
     fit: (last) => { if (phone.matches) { filtersFit = last.offsetTop + last.offsetHeight + 14; setSnap("half"); } },
     render,
     replaceBeen(places) { been = new Set([...places].filter((id) => byId.has(id))); keep(BEEN_KEY, [...been]); },
-    about,
+    about, twoEnds, tempSays, scoreOf, scoreBadge, warningOf,
     get features() { return state.features; },
     get play() { return play; },
     get account() { return account; },

@@ -3,7 +3,7 @@
 Optional sign-in with Google, so the places someone has been and their mystery country record follow them between
 devices. The site works the same without it. The page side is `docs/assets/account.js`.
 
-- **What is kept:** Google's ID number for the person, their ticks, their game record, their About you answers (`src/about.js`: chosen from lists, nothing typed), and when they last used it.
+- **What is kept:** Google's ID number for the person, their ticks, their game record, their About you answers (`src/about.js`: chosen from lists and ranges, nothing typed), and when they last used it.
   Google also sends the email address; it is not stored. Changing any of this means changing the privacy notice too
   (`scripts/build-pages.mjs`).
 - **Signing in:** the authorization code flow with PKCE, state and nonce. A session is a random cookie
