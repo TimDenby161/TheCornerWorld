@@ -10,6 +10,11 @@
 //           panel too, e.g. "#results" on the globe page), kept inside 4:5 / 16:9 limits and the screen
 //   wait-ms: extra wait after load for the page's scripts and data (default 4000)
 //
+// For a picture of the page in use (mystery.mjs --picture), these may go anywhere:
+//   --size=<W>x<H>  another phone screen, photographed whole
+//   --do=<js>       what a visitor does, run in the page once it has loaded; must come to true
+//   --check=<js>    run just before the photo; must come to "ok", or no picture is written and the exit code is 4
+//
 // Chrome: $CHROME, else the Mac app, else google-chrome / chromium on the PATH (cloud).
 // Prints the PNG path and the page's document width; a width wider than the viewport means
 // the page spills sideways on that device: that is a site bug, not something to crop away.
@@ -18,11 +23,13 @@ import { writeFileSync, existsSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const [url, out, mode = 'phone', selector = '', waitArg = '4000'] = process.argv.slice(2);
+const args = process.argv.slice(2), isFlag = a => /^--(size|do|check)=/.test(a);
+const flags = Object.fromEntries(args.filter(isFlag).map(a => [a.slice(2, a.indexOf('=')), a.slice(a.indexOf('=') + 1)]));
+const [url, out, mode = 'phone', selector = '', waitArg = '4000'] = args.filter(a => !isFlag(a));
 if (!url || !out) { console.error('usage: node shot.mjs <url> <out.png> [phone|desktop] [selector] [wait-ms]'); process.exit(2); }
 const phone = mode !== 'desktop';
-const W = phone ? 430 : 1200, H = phone ? 932 : 675, S = phone ? 3 : 2;
-const ratio = phone ? 5 / 4 : 675 / 1200;          // height / width of the picture
+const [W, H] = flags.size ? flags.size.split('x').map(Number) : phone ? [430, 932] : [1200, 675], S = phone ? 3 : 2;
+const ratio = flags.size ? H / W : phone ? 5 / 4 : 675 / 1200;          // height / width of the picture
 
 function findChrome() {
   if (process.env.CHROME) return process.env.CHROME;
@@ -38,6 +45,8 @@ const port = 9300 + Math.floor(Math.random() * 500);
 const prof = mkdtempSync(join(tmpdir(), 'shot-'));
 const chrome = spawn(findChrome(), ['--headless=new', '--hide-scrollbars', '--no-first-run',
   '--no-sandbox', `--remote-debugging-port=${port}`, `--user-data-dir=${prof}`, 'about:blank'], { stdio: 'ignore' });
+process.on('exit', () => chrome.kill()); // also after an error or a time limit, so no Chrome is left running
+process.on('SIGTERM', () => process.exit(1));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 let wsUrl;
@@ -64,10 +73,12 @@ if (phone) {
   await send('Emulation.setTouchEmulationEnabled', { enabled: true });
   await send('Emulation.setUserAgentOverride', { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
 }
+await send('Emulation.setTimezoneOverride', { timezoneId: 'Europe/London' }); // the cloud's clock isn't the UK's; the daily game goes by the visitor's
 await send('Page.navigate', { url });
 for (let i = 0; i < 150 && !events.some(e => e.method === 'Page.loadEventFired'); i++) await sleep(100);
 await sleep(Number(waitArg));
 await evalJs('document.fonts ? document.fonts.ready.then(() => true) : true');
+if (flags.do && await evalJs(flags.do) !== true) { console.error('--do did not work on this page'); process.exit(4); }
 // Wait until the page is still: no one-off animation running (looping ones are left) for 1 s in a row,
 // up to 20 s. A country link flies the globe, then the panel animates in: one check is not enough.
 await evalJs(`new Promise(done => {
@@ -78,6 +89,10 @@ await evalJs(`new Promise(done => {
     if (Date.now() - quietSince > 1000 || Date.now() - start > 20000) return done(true); setTimeout(tick, 100); })();
 })`);
 
+if (flags.check) {
+  const said = await evalJs(flags.check);
+  if (said !== 'ok') { console.error(`--check: ${said ?? 'failed to run'}`); process.exit(4); }
+}
 const docWidth = await evalJs('Math.max(document.documentElement.scrollWidth, document.body ? document.body.scrollWidth : 0)');
 let clip = { x: 0, y: 0, width: W, height: Math.min(H, Math.round(W * ratio)), scale: 1 };
 if (!selector && phone) {

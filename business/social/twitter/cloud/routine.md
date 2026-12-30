@@ -49,9 +49,12 @@ showed about 50 posts in a week, 31 followers, 0 replies and 0 likes: posting mo
      It writes today's post, ready for 08:00, using the game's own code. **Use its words exactly**: it never gives today's answer away. Don't work the
      answer out or put it in your summary, a notification or another post, and don't post about that country that day
      (`node .../mystery.mjs --avoid` prints today's and tomorrow's country ids, only so you can leave them out).
-  2. The picture: `node business/social/twitter/cloud/shot.mjs "https://thecornerworld.com/#play" <working folder>/mystery.png desktop`.
-     It must show "Mystery country", the same "No." as the post, one clue and six empty boxes. If not, remove `"card"` from
-     `mystery.json` and post the words alone.
+  2. The picture: `node business/social/twitter/cloud/mystery.mjs --picture <working folder>/mystery.png` (takes up to a minute or two).
+     It opens the live game on a phone and makes one real wrong guess, so the picture shows the clues, the guess and how far off it was.
+     It picks the guess itself, one that fits many countries; about one day in four no guess is vague enough, and it shows the game before any
+     guess. If the phone picture fails it takes the wide page instead, and if that fails too it writes nothing. **Never add a guess or choose one yourself**: it could give the answer away.
+     Look at it: "Mystery country", the same "No." as the post, no clue that isn't in the post's words (the best months beside the weather are fine),
+     and at most one guess, in red or orange with its distance. If not, or if there is no picture, remove `"card"` from `mystery.json` and post the words alone.
   3. `buffer_post.py post mystery.json --dry-run`, then for real. **Never schedule it for another day**: the picture is today's.
   4. In the 14:00 run, if `recent 1` shows no mystery country post today, make it with
      `mystery.mjs <file> 17:00` and schedule that.
